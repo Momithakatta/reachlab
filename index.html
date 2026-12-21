@@ -90,6 +90,11 @@ button.p.big{font-size:18px;padding:15px 44px;border-radius:999px}
 .steps{display:flex;gap:12px;margin:36px 0 22px;flex-wrap:wrap;justify-content:center}
 .steps div{flex:1;min-width:150px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}
 .steps b{width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center}
+
+.pbar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:16px}
+.pbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--grad);transition:width .5s ease;box-shadow:0 0 14px rgba(255,77,141,.5)}
+button.p.big-ish{padding:12px 30px;font-size:16px;border-radius:999px}
+button.p:disabled{opacity:.6;cursor:progress;transform:none}
 </style>
 </head>
 <body>
@@ -115,6 +120,8 @@ button.p.big{font-size:18px;padding:15px 44px;border-radius:999px}
     <div class="drop" id="drop"><b style="color:var(--text);font-size:16px">Drop your Instagram export here</b><br>the .zip, the unzipped folder, or the JSON files — all at once is fine<br><small id="dropsub">or click to choose files</small></div>
     <input type="file" id="file" multiple accept=".json,.zip" hidden>
     <input type="file" id="folder" webkitdirectory hidden>
+    <div id="staged"></div>
+    <div id="prog" hidden><div class="pbar"><i id="pfill"></i></div><div class="row" style="margin:8px 0 0;justify-content:space-between"><span id="plabel" class="muted"></span><span id="ppct" class="muted"></span></div></div>
     <div class="row" style="margin-top:14px"><button class="s" id="pickfolder">Choose a folder…</button><button class="s" id="demo">Try demo data</button><button class="s" id="wipe">Erase saved data</button><span id="loadmsg" class="muted"></span></div>
   </div>
   <div id="summary"></div>
@@ -275,20 +282,35 @@ async function walk(en,out){
 }
 const dedupeUsers=a=>[...new Map(a.map(x=>[x.u.toLowerCase(),x])).values()];
 const dedupeBy=(a,f)=>[...new Map(a.map(x=>[f(x),x])).values()];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let progShown=0;
+function prog(f,label){
+  $('#prog').hidden=false;progShown=Math.max(progShown,f);
+  $('#pfill').style.width=(progShown*100).toFixed(0)+'%';$('#ppct').textContent=Math.round(progShown*100)+'%';
+  if(label)$('#plabel').textContent=label;
+}
+async function pace(t0,stages){ // slow, friendly finish: at least ~3s in total
+  const per=Math.max(500,(3200-(Date.now()-t0))/stages.length);
+  for(const [f,l] of stages){prog(f,l);await sleep(per)}
+}
 async function loadFiles(files){
-  const msg=$('#loadmsg');msg.textContent='Reading your export…';
+  const t0=Date.now();progShown=0;prog(.02,'Opening your files…');await sleep(250);
+  const msg=$('#loadmsg');msg.textContent='';
   const src=[],warns=[];
   for(const f of files){
     if(/\.zip$/i.test(f.name)){
+      prog(.08,'Unzipping '+f.name+'…');
       try{src.push(...await unzipJson(f))}catch(e){warns.push(`${f.name}: ${e.message==='zip64'?'this zip is too big to read in the browser — unzip it and drop the folder instead':e.message}`)}
     }else src.push({path:f.__path||f.webkitRelativePath||f.name,read:()=>f.text()});
   }
   const B={followers:[],following:[],unfollowed:[],pending:[],items:[],activity:[],files:[]};let used=0;
-  for(const s of src){
-    if(!wanted(s.path))continue;
+  const todo=src.filter(s=>wanted(s.path));
+  for(let i=0;i<todo.length;i++){
+    const s=todo[i];prog(.15+.5*(i+1)/todo.length,'Reading '+s.path.split('/').pop()+'…');
     try{if(ingest(s.path,JSON.parse(await s.read()),B))used++}catch{}
+    await sleep(60);
   }
-  if(!used){msg.textContent=warns.join(' · ')||"Couldn't find Instagram data in those files. Make sure you exported as JSON (not HTML) — see the steps below.";$('#howto').open=true;return}
+  if(!used){$('#prog').hidden=true;msg.textContent=warns.join(' · ')||"Couldn't find Instagram data in those files. Make sure you exported as JSON (not HTML) — see the steps below.";$('#howto').open=true;return}
   DB.parts=DB.parts||{};
   for(const k of ['followers','following']){
     const fs=B.files.filter(f=>f.kind===k);if(!fs.length)continue;
@@ -302,6 +324,7 @@ async function loadFiles(files){
   if(B.items.length)DB.items=dedupeBy(B.items,i=>i.type+'|'+i.t+'|'+(i.title||'').slice(0,20));
   if(B.activity.length)DB.activity=dedupeBy(B.activity,i=>i.type+'|'+i.t);
   DB.loadedAt=Date.now();saveDB();snapshot();
+  await pace(t0,[[.75,'Matching followers and following…'],[.88,'Crunching reach numbers…'],[.97,'Building your growth plan…'],[1,'Done!']]);
   msg.textContent=`Loaded ${used} file${used>1?'s':''}.`+(warns.length?' '+warns.join(' · '):'');
   renderAll();
 }
@@ -316,20 +339,46 @@ function snapshot(){
 const drop=$('#drop');
 drop.onclick=()=>$('#file').click();
 $('#pickfolder').onclick=()=>$('#folder').click();
-$('#file').onchange=e=>loadFiles([...e.target.files]);
-$('#folder').onchange=e=>loadFiles([...e.target.files].filter(f=>/\.(json|zip)$/i.test(f.name)));
+let STAGED=[];
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function stage(files){
+  files=files.filter(f=>/\.(json|zip)$/i.test(f.name));
+  if(!files.length){$('#loadmsg').textContent='No .zip or .json files found in that selection.';return}
+  $('#loadmsg').textContent='';$('#prog').hidden=true;
+  for(const f of files)if(!STAGED.some(x=>x.name===f.name&&x.size===f.size&&(x.__path||'')===(f.__path||'')))STAGED.push(f);
+  renderStaged();
+}
+function renderStaged(busy){
+  const el=$('#staged');
+  if(!STAGED.length){el.innerHTML='';return}
+  const zips=STAGED.filter(f=>/\.zip$/i.test(f.name)),js=STAGED.filter(f=>!/\.zip$/i.test(f.name));
+  const total=STAGED.reduce((t,f)=>t+f.size,0);
+  const shown=STAGED.slice(0,6).map(f=>`<span class="tag">${esc(f.name)} · ${kb(f.size)}</span>`).join(' ');
+  el.innerHTML=`<div style="margin-top:16px"><div class="muted" style="margin-bottom:8px">Ready: ${zips.length?zips.length+' zip'+(zips.length>1?'s':''):''}${zips.length&&js.length?' + ':''}${js.length?js.length+' JSON file'+(js.length>1?'s':''):''} (${kb(total)})</div><div style="margin-bottom:14px">${shown}${STAGED.length>6?` <span class="tag">+${STAGED.length-6} more</span>`:''}</div>
+    <div class="row"><button class="p big-ish" id="analyse" ${busy?'disabled':''}>${busy?'Analysing…':'Start analysing'}</button>${busy?'':'<button class="s" id="clearstage">Clear</button><span class="muted">Drop more files to add them.</span>'}</div></div>`;
+}
+$('#staged').onclick=async e=>{
+  if(e.target.id==='clearstage'){STAGED=[];renderStaged();return}
+  if(e.target.id==='analyse'){
+    const files=[...STAGED];renderStaged(true);
+    try{await loadFiles(files);STAGED=[]}finally{renderStaged(false)}
+  }
+};
+$('#file').onchange=e=>{stage([...e.target.files]);e.target.value=''};
+$('#folder').onchange=e=>{stage([...e.target.files]);e.target.value=''};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=async e=>{
   e.preventDefault();drop.classList.remove('over');
   const ents=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   const files=[];for(const en of ents)await walk(en,files);
-  loadFiles(files.length?files:[...e.dataTransfer.files]);
+  stage(files.length?files:[...e.dataTransfer.files]);
 };
 $('#wipe').onclick=()=>{if(confirm('Erase everything ReachLab saved in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('rl_')).forEach(k=>localStorage.removeItem(k));DB={};$('#loadmsg').textContent='Erased.';renderAll()}};
 
 /* ---------- demo data ---------- */
-$('#demo').onclick=()=>{
+$('#demo').onclick=async()=>{
+  progShown=0;prog(.1,'Generating demo accounts…');await sleep(500);prog(.5,'Simulating posts, reels and stories…');await sleep(600);
   const R=(a,b)=>a+Math.random()*(b-a),now=Date.now()/1000;
   const nm=(a,b)=>Array.from({length:b-a},(_,i)=>({u:'user_'+(a+i+1),t:1700000000}));
   DB={followers:nm(0,1000),following:nm(300,1200),unfollowed:nm(1300,1306),pending:nm(1350,1354),items:[],activity:[]};
@@ -353,7 +402,7 @@ $('#demo').onclick=()=>{
       DB.items.push(it);DB.activity.push({type,t,title});
     }
   }
-  DB.loadedAt=Date.now();saveDB();snapshot();$('#loadmsg').textContent='Demo data loaded (fake accounts and numbers).';renderAll();
+  DB.loadedAt=Date.now();saveDB();snapshot();prog(1,'Done!');$('#loadmsg').textContent='Demo data loaded (fake accounts and numbers).';renderAll();
 };
 
 /* ---------- upload summary ---------- */
