@@ -79,11 +79,30 @@ pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;p
 .ev{margin-top:4px;font-size:13px}
 .aitext{line-height:1.65}.aitext h4{margin:18px 0 6px;font-size:16px;color:var(--text)}.aitext ul{margin:6px 0;padding-left:20px}.aitext li{margin-bottom:5px}
 .stat .bar+span{display:block}
+
+#hero{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(700px 500px at 80% 0%,rgba(139,92,246,.35),transparent),radial-gradient(600px 500px at 10% 100%,rgba(255,77,141,.28),transparent),var(--bg);transition:opacity .35s,visibility .35s}
+#hero.hide{opacity:0;visibility:hidden;pointer-events:none}
+.hero-in{max-width:560px}
+.logo.big{width:76px;height:76px;border-radius:22px;font-size:36px;margin:0 auto 18px}
+.hero-title{font-size:52px;letter-spacing:-.04em;margin:0 0 10px;background:var(--grad);-webkit-background-clip:text;color:transparent}
+.hero-sub{font-size:18px;color:var(--mute);margin:0 0 28px;line-height:1.5}
+button.p.big{font-size:18px;padding:15px 44px;border-radius:999px}
+.steps{display:flex;gap:12px;margin:36px 0 22px;flex-wrap:wrap;justify-content:center}
+.steps div{flex:1;min-width:150px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}
+.steps b{width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center}
 </style>
 </head>
 <body>
+<div id="hero"><div class="hero-in">
+  <div class="logo big">✦</div>
+  <h2 class="hero-title">ReachLab</h2>
+  <p class="hero-sub">See who doesn't follow you back, how your posts, reels and stories perform, and get a plan to grow your reach.</p>
+  <button class="p big" id="start">Start →</button>
+  <div class="steps"><div><b>1</b><span>Upload your Instagram export</span></div><div><b>2</b><span>See your followers and reach</span></div><div><b>3</b><span>Get a growth plan</span></div></div>
+  <small>🔒 Everything stays in your browser</small>
+</div></div>
 <aside>
-  <div class="brand"><div class="logo">✦</div><div><h1>ReachLab</h1><small>Instagram growth tracker</small></div></div>
+  <div class="brand" id="home" style="cursor:pointer" title="Back to start screen"><div class="logo">✦</div><div><h1>ReachLab</h1><small>Instagram growth tracker</small></div></div>
   <nav id="nav"></nav>
   <div class="privacy">🔒 Your data stays in your browser. Nothing is uploaded unless you press "Ask Claude".</div>
 </aside>
@@ -116,6 +135,10 @@ pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;p
   <div id="fbempty"></div>
   <div id="fbmain">
     <div class="grid" id="fbstats"></div>
+    <div class="card"><h2>Does this match your profile?</h2>
+      <p class="muted" style="margin-top:0">Type the numbers on your Instagram profile right now and I'll tell you if the export is missing anyone.</p>
+      <div class="row"><input id="chkF" type="number" placeholder="Followers on profile" style="width:190px"><input id="chkG" type="number" placeholder="Following on profile" style="width:190px"></div>
+      <div id="chkOut" class="muted"></div></div>
     <div class="card">
       <div class="row" id="fbtabs"></div>
       <div class="row"><input id="fsearch" placeholder="Search usernames…" style="flex:1;min-width:180px"><button class="s" id="fcsv">Export CSV</button></div>
@@ -206,13 +229,13 @@ function ingest(path,json,B){
           saves:numOf(sm,['save']),shares:numOf(sm,['share']),
           follows:numOf(sm,['follow'],['unfollow']),visits:numOf(sm,['visit'])});
       }
-      return true;
+      B.files.push({path,base,kind:'insights:'+type,n:(json[ik]||[]).length});return true;
     }
   }
-  if(base.startsWith('followers')&&(p.includes('follow')))return B.followers.push(...usersFrom(json)),true;
-  if(base==='following.json')return B.following.push(...usersFrom(json)),true;
-  if(base.includes('recently_unfollowed'))return B.unfollowed.push(...usersFrom(json)),true;
-  if(base.includes('pending_follow'))return B.pending.push(...usersFrom(json)),true;
+  if(base.startsWith('followers')&&(p.includes('follow'))){const u=usersFrom(json);B.followers.push(...u);B.files.push({path,base,kind:'followers',n:u.length,u});return true}
+  if(base==='following.json'){const u=usersFrom(json);B.following.push(...u);B.files.push({path,base,kind:'following',n:u.length,u});return true}
+  if(base.includes('recently_unfollowed')){const u=usersFrom(json);B.unfollowed.push(...u);B.files.push({path,base,kind:'unfollowed',n:u.length});return true}
+  if(base.includes('pending_follow')){const u=usersFrom(json);B.pending.push(...u);B.files.push({path,base,kind:'pending',n:u.length});return true}
   if(p.includes('recently_deleted'))return false;
   const type=/stories/.test(p)?'stories':/reels/.test(p)?'reels':/posts/.test(p)?'posts':null;
   if(type){
@@ -222,7 +245,7 @@ function ingest(path,json,B){
       const t=it.creation_timestamp||m.creation_timestamp||findTs(it);
       if(t)B.activity.push({type,t,title:it.title||m.title||''});
     }
-    return arr.length>0;
+    B.files.push({path,base,kind:'activity:'+type,n:arr.length});return arr.length>0;
   }
   return false;
 }
@@ -260,13 +283,22 @@ async function loadFiles(files){
       try{src.push(...await unzipJson(f))}catch(e){warns.push(`${f.name}: ${e.message==='zip64'?'this zip is too big to read in the browser — unzip it and drop the folder instead':e.message}`)}
     }else src.push({path:f.__path||f.webkitRelativePath||f.name,read:()=>f.text()});
   }
-  const B={followers:[],following:[],unfollowed:[],pending:[],items:[],activity:[]};let used=0;
+  const B={followers:[],following:[],unfollowed:[],pending:[],items:[],activity:[],files:[]};let used=0;
   for(const s of src){
     if(!wanted(s.path))continue;
     try{if(ingest(s.path,JSON.parse(await s.read()),B))used++}catch{}
   }
   if(!used){msg.textContent=warns.join(' · ')||"Couldn't find Instagram data in those files. Make sure you exported as JSON (not HTML) — see the steps below.";$('#howto').open=true;return}
-  for(const k of ['followers','following','unfollowed','pending'])if(B[k].length)DB[k]=dedupeUsers(B[k]);
+  DB.parts=DB.parts||{};
+  for(const k of ['followers','following']){
+    const fs=B.files.filter(f=>f.kind===k);if(!fs.length)continue;
+    if(fs.some(f=>!/_([2-9]|\d\d+)\.json$/.test(f.base)))DB.parts[k]={};
+    DB.parts[k]=DB.parts[k]||{};
+    for(const f of fs)DB.parts[k][f.base]=f.u;
+    DB[k]=dedupeUsers(Object.values(DB.parts[k]).flat());
+  }
+  for(const k of ['unfollowed','pending'])if(B[k].length)DB[k]=dedupeUsers(B[k]);
+  DB.fileLog=dedupeBy([...(DB.fileLog||[]),...B.files.map(({path,kind,n})=>({path,kind,n}))].reverse(),f=>f.path).reverse();
   if(B.items.length)DB.items=dedupeBy(B.items,i=>i.type+'|'+i.t+'|'+(i.title||'').slice(0,20));
   if(B.activity.length)DB.activity=dedupeBy(B.activity,i=>i.type+'|'+i.t);
   DB.loadedAt=Date.now();saveDB();snapshot();
@@ -337,6 +369,7 @@ function renderSummary(){
   if(!(DB.items||[]).length)miss.push('<b>Past Instagram insights</b> — needed for reach, saves and shares numbers');
   else for(const [t,l] of TYPES)if(!(DB.items||[]).some(i=>i.type===t))miss.push(`<b>${l}</b> insights weren't in the export`);
   html+=miss.length?`<div class="card note"><b>Missing from your export</b><ul class="muted" style="margin:8px 0 0 18px;padding:0">${miss.map(m=>`<li>${m}</li>`).join('')}</ul><p class="muted" style="margin:10px 0 0">Request a new export with those boxes ticked and drop it here — it will be merged in.</p></div>`:'<div class="card note ok"><b>✓ Everything we need is here.</b></div>';
+  if(DB.fileLog?.length)html+=`<details class="card"><summary><b>Files read (${DB.fileLog.length})</b> <span class="muted">— check these if numbers look off</span></summary><table style="margin-top:10px">${DB.fileLog.map(f=>`<tr><td style="text-align:left">${esc(f.path.split('/').slice(-3).join('/'))}</td><td>${esc(f.kind)}</td><td>${fmt(f.n)}</td></tr>`).join('')}</table></details>`;
   html+=`<div class="row"><button class="p" data-go="followback">See followers analysis</button><button class="p" data-go="reach">See reach</button><button class="p" data-go="ai">Get AI suggestions</button></div>`;
   $('#summary').innerHTML=html;
 }
@@ -350,6 +383,7 @@ function sets(){
 const modes={nfb:"Don't follow you back",fans:"You don't follow back",mutual:'Mutuals',unf:'You recently unfollowed',pending:'Pending requests'};
 const link=u=>`https://instagram.com/${encodeURIComponent(u)}`;
 function renderFollow(){
+  if(typeof runCheck==='function')runCheck();
   const ok=!!(DB.followers&&DB.following);
   $('#fbempty').innerHTML=ok?'':emptyCard(DB.followers||DB.following?'Your export has only one of followers/following. Re-export with <b>Followers and following</b> ticked.':'Upload your export first.');
   $('#fbmain').style.display=ok?'':'none';
@@ -370,6 +404,24 @@ function renderFollow(){
 }
 $('#fbtabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){fbMode=b.dataset.m;renderFollow()}};
 $('#fsearch').oninput=renderFollow;
+function runCheck(){
+  const f=+$('#chkF').value,g=+$('#chkG').value,out=$('#chkOut');store.set('chk',{f:$('#chkF').value,g:$('#chkG').value});
+  if(!DB.followers){out.textContent='';return}
+  const nf=DB.followers.length,ng=DB.following?.length||0,msgs=[];
+  const files=(DB.fileLog||[]).filter(x=>x.kind==='followers'||x.kind==='following').map(x=>`${x.path.split('/').pop()} (${fmt(x.n)})`).join(', ');
+  const oldest=Math.min(...DB.followers.map(x=>x.t).filter(Boolean));
+  const chk=(label,exp,prof)=>{if(!prof)return;const d=prof-exp;
+    if(Math.abs(d)<=Math.max(5,prof*.03))msgs.push(`✓ ${label}: export has ${fmt(exp)}, profile shows ${fmt(prof)} — matches.`);
+    else if(d>0)msgs.push(`⚠️ ${label}: export has ${fmt(exp)} but your profile shows ${fmt(prof)} (${fmt(d)} missing).`);
+    else msgs.push(`ℹ️ ${label}: export has ${fmt(exp)} but your profile shows ${fmt(prof)}. The export is probably older than today (about ${fmt(-d)} changes since).`)};
+  chk('Followers',nf,f);chk('Following',ng,g);
+  let html=msgs.map(m=>`<div style="margin:4px 0">${m}</div>`).join('');
+  if(msgs.some(m=>m.startsWith('⚠️')))html+=`<p style="margin:10px 0 4px"><b>Most likely causes:</b></p><ol style="margin:0;padding-left:20px"><li><b>Not every file was dropped.</b> Big exports come as several zips or several <code>followers_N.json</code> files. Drop all of them (you can drop again — parts are merged).</li><li><b>Date range wasn't "All time".</b> Oldest follower in this export: ${isFinite(oldest)?new Date(oldest*1000).toLocaleDateString():'unknown'}. If that's later than when you started your account, request a new export with All time.</li><li><b>Old export.</b> Request a fresh one — followers lists are a snapshot from when you asked.</li></ol>`;
+  html+=`<p style="margin:10px 0 0">Read: ${esc(files)||'no followers/following files'}</p>`;
+  out.innerHTML=html;
+}
+$('#chkF').oninput=$('#chkG').oninput=runCheck;
+{const c=store.get('chk',{});$('#chkF').value=c.f||'';$('#chkG').value=c.g||''}
 $('#fcsv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['username,date\n'+sets()[fbMode].map(x=>x.u+','+(x.t?new Date(x.t*1000).toISOString().slice(0,10):'')).join('\n')],{type:'text/csv'}));a.download='instagram-'+fbMode+'.csv';a.click()};
 const emptyCard=t=>`<div class="card" style="text-align:center;padding:40px"><p class="muted" style="font-size:15px">${t}</p><button class="p" data-go="upload">Go to upload</button></div>`;
 
@@ -567,6 +619,8 @@ function renderAI(){
 
 /* ---------- boot ---------- */
 function renderAll(){renderSummary();renderFollow();if(cur==='reach')renderReach();if(cur==='ai')renderAI()}
+$('#start').onclick=()=>{$('#hero').classList.add('hide');show('upload')};
+$('#home').onclick=()=>$('#hero').classList.remove('hide');
 show('upload');renderAll();
 </script>
 
