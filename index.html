@@ -111,7 +111,7 @@ pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;p
 </section>
 
 <section id="followback">
-  <h1 class="page-title">Follow-back</h1>
+  <h1 class="page-title">Followers analysis</h1>
   <p class="page-sub">Who isn't following you back, who you don't follow, and how it changes over time.</p>
   <div id="fbempty"></div>
   <div id="fbmain">
@@ -158,7 +158,7 @@ const has=()=>!!(DB.followers||DB.items||DB.activity);
 /* ---------- navigation ---------- */
 const ico=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const tabs=[['upload','Upload',ico('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>')],
-['followback','Follow-back',ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>')],
+['followback','Followers analysis',ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>')],
 ['reach','Reach',ico('<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>')],
 ['ai','AI suggestions',ico('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>')]];
 $('#nav').innerHTML=tabs.map(([id,l,i])=>`<button data-t="${id}">${i}${l}</button>`).join('');
@@ -333,11 +333,11 @@ function renderSummary(){
   for(const [t,l] of TYPES){const c=cnt(t);html+=`<div class="stat"><b>${c.ins||c.act||'—'}</b><span>${l}${c.ins?' with insights':c.act?' (no insights)':''}</span></div>`}
   html+='</div>';
   const miss=[];
-  if(!DB.followers||!DB.following)miss.push('<b>Followers and following</b> — needed for the Follow-back tab');
+  if(!DB.followers||!DB.following)miss.push('<b>Followers and following</b> — needed for the Followers analysis tab');
   if(!(DB.items||[]).length)miss.push('<b>Past Instagram insights</b> — needed for reach, saves and shares numbers');
   else for(const [t,l] of TYPES)if(!(DB.items||[]).some(i=>i.type===t))miss.push(`<b>${l}</b> insights weren't in the export`);
   html+=miss.length?`<div class="card note"><b>Missing from your export</b><ul class="muted" style="margin:8px 0 0 18px;padding:0">${miss.map(m=>`<li>${m}</li>`).join('')}</ul><p class="muted" style="margin:10px 0 0">Request a new export with those boxes ticked and drop it here — it will be merged in.</p></div>`:'<div class="card note ok"><b>✓ Everything we need is here.</b></div>';
-  html+=`<div class="row"><button class="p" data-go="followback">See follow-back</button><button class="p" data-go="reach">See reach</button><button class="p" data-go="ai">Get AI suggestions</button></div>`;
+  html+=`<div class="row"><button class="p" data-go="followback">See followers analysis</button><button class="p" data-go="reach">See reach</button><button class="p" data-go="ai">Get AI suggestions</button></div>`;
   $('#summary').innerHTML=html;
 }
 
