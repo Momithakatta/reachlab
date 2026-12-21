@@ -33,7 +33,6 @@ section{display:none}section.on{display:block;animation:in .3s ease}
 .stat::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--grad)}
 .stat b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.2}
 .stat span{color:var(--mute);font-size:13px}
-.stat b small{font-size:13px;font-weight:600;margin-left:4px;white-space:nowrap}
 h2{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}h3{margin:18px 0 8px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
 .drop{border:1.5px dashed rgba(255,255,255,.18);border-radius:16px;padding:34px 20px;text-align:center;color:var(--mute);cursor:pointer;transition:.2s;background:rgba(255,255,255,.02)}
 .drop::before{content:"⬆";display:block;font-size:26px;margin-bottom:6px;color:var(--a)}
@@ -70,331 +69,506 @@ canvas{width:100%;height:240px}
  .brand{padding:0 8px 0 0}.brand small,.privacy{display:none}
  nav{flex-direction:row}nav button{padding:8px 12px;white-space:nowrap}
 }
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25)}
+.seg button{background:none;border:0;color:var(--mute);padding:8px 18px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600;transition:.15s}
+.seg button:hover{color:var(--text)}.seg button.on{background:var(--grad);color:#fff}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);margin:6px 0}.bar i{display:block;height:100%;border-radius:99px;background:var(--grad)}
+.note{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05)}.note.ok{border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.06);color:var(--ok)}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}details>summary::before{content:"▸ ";color:var(--a)}details[open]>summary::before{content:"▾ "}
+pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;max-height:300px;font-size:12px;color:var(--mute)}
+.ev{margin-top:4px;font-size:13px}
+.aitext{line-height:1.65}.aitext h4{margin:18px 0 6px;font-size:16px;color:var(--text)}.aitext ul{margin:6px 0;padding-left:20px}.aitext li{margin-bottom:5px}
+.stat .bar+span{display:block}
 </style>
 </head>
 <body>
 <aside>
   <div class="brand"><div class="logo">✦</div><div><h1>ReachLab</h1><small>Instagram growth tracker</small></div></div>
   <nav id="nav"></nav>
-  <div class="privacy">🔒 Everything stays in your browser. Nothing is uploaded.</div>
+  <div class="privacy">🔒 Your data stays in your browser. Nothing is uploaded unless you press "Ask Claude".</div>
 </aside>
 <main>
 
-<section id="overview">
-  <h1 class="page-title">Overview</h1><p class="page-sub">Your account at a glance, plus tips tailored to your numbers.</p>
+<section id="upload">
+  <h1 class="page-title">Start here</h1>
+  <p class="page-sub">One upload powers every tab. Drop your whole Instagram export once.</p>
   <div class="card">
-    <h2>1 · Load your Instagram data</h2>
-    <p class="muted">In Instagram: <b>Settings → Accounts Center → Your information and permissions → Download your information</b> → choose <b>JSON</b>, include <i>Followers and following</i> (and <i>Posts</i> for timing analysis). Unzip it, then drop the JSON files (or the whole folder's files) below. Nothing is uploaded anywhere.</p>
-    <div class="drop" id="drop">Drop files here or click to choose<br><small>followers_1.json · following.json · posts_1.json · recently_unfollowed_profiles.json · pending_follow_requests.json</small></div>
-    <input type="file" id="file" multiple accept=".json" hidden>
-    <div class="row" style="margin-top:10px"><button class="s" id="demo">Load demo data</button><button class="s" id="wipe">Erase all saved data</button><span id="loadmsg" class="muted"></span></div>
+    <div class="drop" id="drop"><b style="color:var(--text);font-size:16px">Drop your Instagram export here</b><br>the .zip, the unzipped folder, or the JSON files — all at once is fine<br><small id="dropsub">or click to choose files</small></div>
+    <input type="file" id="file" multiple accept=".json,.zip" hidden>
+    <input type="file" id="folder" webkitdirectory hidden>
+    <div class="row" style="margin-top:14px"><button class="s" id="pickfolder">Choose a folder…</button><button class="s" id="demo">Try demo data</button><button class="s" id="wipe">Erase saved data</button><span id="loadmsg" class="muted"></span></div>
   </div>
-  <div id="ovstats" class="grid"></div>
-  <div class="card"><h2>Personalised tips</h2><div id="tips"></div></div>
+  <div id="summary"></div>
+  <details class="card" id="howto">
+    <summary><b>How do I get my export?</b></summary>
+    <ol class="muted" style="margin:12px 0 0;padding-left:20px">
+      <li>Instagram → <b>Settings → Accounts Center → Your information and permissions → Export your information</b>.</li>
+      <li>Create export → <b>Export to device</b> → <b>Customize information</b>. Tick <b>Followers and following</b>, <b>Posts</b>, <b>Reels</b>, <b>Stories</b> (under Your activity) and <b>Past Instagram insights</b> (reach, saves, shares — Creator/Business accounts).</li>
+      <li>Date range: <b>All time</b>. Format: <b>JSON</b> (not HTML). Start the export; Instagram emails you when it's ready (minutes to a day).</li>
+      <li>Download the zip and drop it above. If you get several zips, drop them together.</li>
+    </ol>
+  </details>
 </section>
 
 <section id="followback">
-  <h1 class="page-title">Follow-back</h1><p class="page-sub">See who isn't following you back and track changes over time.</p>
-  <div class="card">
-    <div class="row"><input id="fsearch" placeholder="Search usernames…" style="flex:1"><button class="s" id="fcsv">Export CSV</button></div>
+  <h1 class="page-title">Follow-back</h1>
+  <p class="page-sub">Who isn't following you back, who you don't follow, and how it changes over time.</p>
+  <div id="fbempty"></div>
+  <div id="fbmain">
     <div class="grid" id="fbstats"></div>
-    <div class="row" id="fbtabs"></div>
-    <div class="list" id="fblist"></div>
-    <p class="muted">Tip: unfollowing in bulk or very quickly can trigger Instagram action blocks. Do it by hand, a few at a time.</p>
+    <div class="card">
+      <div class="row" id="fbtabs"></div>
+      <div class="row"><input id="fsearch" placeholder="Search usernames…" style="flex:1;min-width:180px"><button class="s" id="fcsv">Export CSV</button></div>
+      <div class="list" id="fblist"></div>
+      <p class="muted" style="margin-bottom:0">Tip: unfollowing in bulk or very quickly can trigger Instagram action blocks. Do it by hand, a few at a time.</p>
+    </div>
+    <div class="card"><h2>Changes since your last upload</h2><div id="diff" class="muted">Upload a fresh export on a different day to see who followed and unfollowed you.</div></div>
   </div>
-  <div class="card"><h2>Changes since your last snapshot</h2><div id="diff" class="muted">Load data twice (on different days) to see who followed / unfollowed you.</div></div>
 </section>
 
 <section id="reach">
-  <h1 class="page-title">Reach log</h1><p class="page-sub">Track reach, views and story views day by day.</p>
-  <div class="card">
-    <h2>Daily reach log</h2>
-    <p class="muted">Instagram doesn't expose story-viewer names or history via any API, so log your numbers here (from Insights in the app) or pull them in from the API tab. Counts only — that's what Instagram gives anyone.</p>
-    <div class="row">
-      <input type="date" id="r_date"><input type="number" id="r_reach" placeholder="Reach" style="width:100px"><input type="number" id="r_views" placeholder="Views/Impr." style="width:110px">
-      <input type="number" id="r_story" placeholder="Story views" style="width:110px"><input type="number" id="r_new" placeholder="Net new followers" style="width:140px"><input type="number" id="r_prof" placeholder="Profile visits" style="width:120px">
-      <button class="p" id="r_add">Add</button>
-    </div>
-    <div class="row"><button class="s" id="r_csv">Export CSV</button><button class="s" id="r_imp">Import CSV</button><input type="file" id="r_impf" accept=".csv" hidden><button class="s" id="r_clr">Clear log</button></div>
-    <canvas id="chart"></canvas>
-    <div id="rsum" class="grid" style="margin-top:12px"></div>
-    <table id="rtable"></table>
-  </div>
+  <h1 class="page-title">Reach</h1>
+  <p class="page-sub">How your stories, posts and reels perform.</p>
+  <div id="reachbody"></div>
 </section>
 
-<section id="content">
-  <h1 class="page-title">Posting habits</h1><p class="page-sub">When and how you post, based on your export.</p>
-  <div class="card">
-    <h2>When you post</h2>
-    <p class="muted">Built from <code>posts_1.json</code> in your export. Note: this shows <i>when you post</i>, not when followers are online — use Insights → Most active times for that.</p>
-    <div id="heat" class="heat"></div>
-    <div id="postsum" class="muted" style="margin-top:10px"></div>
-  </div>
-  <div class="card"><h2>Hashtags you use most</h2><div id="tags" class="muted">Needs posts_1.json.</div></div>
-</section>
-
-<section id="api">
-  <h1 class="page-title">Live API</h1><p class="page-sub">Pull real data from Instagram's Graph API (Creator/Business).</p>
-  <div class="card">
-    <h2>Live data via Instagram Graph API <span class="tag">Creator/Business only</span></h2>
-    <p class="muted">Needs a Meta developer app, your IG account linked to a Facebook Page, and a User access token with <code>instagram_basic</code>, <code>instagram_manage_insights</code>, <code>pages_show_list</code>. Create one in the <a style="color:var(--a)" target="_blank" rel="noopener" href="https://developers.facebook.com/tools/explorer/">Graph API Explorer</a>. Token and ID are stored only in this browser.</p>
-    <div class="row"><input id="a_id" placeholder="Your IG user ID" style="flex:1"><input id="a_tok" type="password" placeholder="Access token" style="flex:2"><button class="s" id="a_save">Save</button></div>
-    <div class="row"><button class="p" id="a_pull">Pull last 30 days into reach log</button><span id="a_msg" class="muted"></span></div>
-  </div>
-  <div class="card">
-    <h2>Look up another account</h2>
-    <p class="muted">Uses Business Discovery — works only for public <b>Business/Creator</b> accounts. Personal accounts can't be looked up by anyone, by design.</p>
-    <div class="row"><input id="l_user" placeholder="username (no @)"><button class="p" id="l_go">Look up</button></div>
-    <div id="l_out"></div>
-  </div>
+<section id="ai">
+  <h1 class="page-title">AI suggestions</h1>
+  <p class="page-sub">Tailored growth advice built from your follow data and the performance of every post, reel and story.</p>
+  <div id="aibody"></div>
 </section>
 
 </main>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('rl_'+k))??d}catch{return d}},set:(k,v)=>localStorage.setItem('rl_'+k,JSON.stringify(v))};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('rl_'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('rl_'+k,JSON.stringify(v))}catch{alert('Browser storage is full — some data could not be saved.')}}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n==null||isNaN(n)?'–':Math.round(n).toLocaleString();
+const pct=(n,d=1)=>isFinite(n)?(n*100).toFixed(d)+'%':'–';
 const hue=u=>[...u].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
-const fmt=n=>n==null||isNaN(n)?'–':Number(n).toLocaleString();
+const sum=a=>a.reduce((x,y)=>x+y,0), avg=a=>a.length?sum(a)/a.length:0;
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const TYPES=[['posts','Posts'],['reels','Reels'],['stories','Stories']];
+const TNAME={posts:'post',reels:'reel',stories:'story'};
+let DB=store.get('db2',{});
+const saveDB=()=>store.set('db2',DB);
+const has=()=>!!(DB.followers||DB.items||DB.activity);
 
 /* ---------- navigation ---------- */
 const ico=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const tabs=[['overview','Overview',ico('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>')],
+const tabs=[['upload','Upload',ico('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>')],
 ['followback','Follow-back',ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>')],
-['reach','Reach log',ico('<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>')],
-['content','Posting habits',ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')],
-['api','Live API',ico('<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>')]];
+['reach','Reach',ico('<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>')],
+['ai','AI suggestions',ico('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>')]];
 $('#nav').innerHTML=tabs.map(([id,l,i])=>`<button data-t="${id}">${i}${l}</button>`).join('');
-function show(id){$$('section').forEach(s=>s.classList.toggle('on',s.id===id));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='reach')drawReach();}
+let cur='upload';
+function show(id){cur=id;$$('section').forEach(s=>s.classList.toggle('on',s.id===id));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));scrollTo(0,0);if(id==='reach')renderReach();if(id==='ai')renderAI();}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 
-/* ---------- parsing export ---------- */
+/* ---------- reading the export ---------- */
 function usersFrom(json){
-  const out=new Map();
-  const arr=Array.isArray(json)?json:Object.values(json).find(Array.isArray)||[];
+  const out=[];
+  const arr=Array.isArray(json)?json:Object.values(json||{}).find(Array.isArray)||[];
   for(const it of arr){
     const sl=(it.string_list_data||[])[0]||{};
-    const name=(sl.value||it.title||'').trim();
-    if(name)out.set(name.toLowerCase(),{u:name,t:sl.timestamp||0});
+    const name=String(sl.value||it.title||'').trim();
+    if(name)out.push({u:name,t:sl.timestamp||0});
   }
   return out;
 }
-function ingest(name,json){
-  const n=name.toLowerCase(), d=store.get('data',{});
-  if(n.includes('followers')){d.followers=[...usersFrom(json).values()];}
-  else if(n.startsWith('following')||n.includes('/following')){d.following=[...usersFrom(json).values()];}
-  else if(n.includes('recently_unfollowed')){d.unfollowed=[...usersFrom(json).values()];}
-  else if(n.includes('pending_follow')){d.pending=[...usersFrom(json).values()];}
-  else if(n.includes('posts')){
-    const arr=Array.isArray(json)?json:[];
-    d.posts=arr.map(p=>{const m=(p.media||[])[0]||{};return{t:p.creation_timestamp||m.creation_timestamp||0,c:(p.title||m.title||'')}}).filter(p=>p.t);
-  } else return false;
-  store.set('data',d);return true;
+function numOf(map,keys,excl=[]){
+  for(const k in map){const l=k.toLowerCase();
+    if(keys.some(x=>l.includes(x))&&!excl.some(x=>l.includes(x))){
+      const v=map[k]&&typeof map[k]==='object'?map[k].value:map[k];const n=parseFloat(String(v).replace(/,/g,''));if(!isNaN(n))return n;}}
+  return null;
 }
-async function readFiles(files){
-  const ok=[],bad=[];
-  for(const f of files){
-    try{const j=JSON.parse(await f.text());(ingest(f.name,j)?ok:bad).push(f.name)}catch{bad.push(f.name)}
+function findTs(o,d=0){
+  if(!o||typeof o!=='object'||d>5)return 0;
+  if(o.creation_timestamp)return o.creation_timestamp;
+  for(const v of Object.values(o)){const t=findTs(v,d+1);if(t)return t}
+  return 0;
+}
+function ingest(path,json,B){
+  const p=path.toLowerCase().replace(/\\/g,'/'),base=p.split('/').pop();
+  if(json&&!Array.isArray(json)&&typeof json==='object'){
+    const ik=Object.keys(json).find(k=>k.startsWith('organic_insights_'));
+    if(ik){
+      const type=ik.includes('stor')?'stories':ik.includes('reel')?'reels':'posts';
+      for(const it of json[ik]||[]){
+        const sm=it.string_map_data||{},mm=it.media_map_data||{},first=Object.values(mm)[0]||{};
+        const t=first.creation_timestamp||findTs(it)||0;
+        const title=first.title||(sm.Caption&&sm.Caption.value)||'';
+        B.items.push({type,t,title,
+          reach:numOf(sm,['reach']),imp:numOf(sm,['impression']),
+          likes:numOf(sm,['like']),comments:numOf(sm,['comment','repl']),
+          saves:numOf(sm,['save']),shares:numOf(sm,['share']),
+          follows:numOf(sm,['follow'],['unfollow']),visits:numOf(sm,['visit'])});
+      }
+      return true;
+    }
   }
-  snapshot();
-  $('#loadmsg').textContent=`Loaded: ${ok.join(', ')||'nothing'}${bad.length?' · skipped: '+bad.join(', '):''}`;
+  if(base.startsWith('followers')&&(p.includes('follow')))return B.followers.push(...usersFrom(json)),true;
+  if(base==='following.json')return B.following.push(...usersFrom(json)),true;
+  if(base.includes('recently_unfollowed'))return B.unfollowed.push(...usersFrom(json)),true;
+  if(base.includes('pending_follow'))return B.pending.push(...usersFrom(json)),true;
+  if(p.includes('recently_deleted'))return false;
+  const type=/stories/.test(p)?'stories':/reels/.test(p)?'reels':/posts/.test(p)?'posts':null;
+  if(type){
+    const arr=Array.isArray(json)?json:Object.values(json||{}).find(Array.isArray)||[];
+    for(const it of arr){
+      const m=(it.media||[])[0]||{};
+      const t=it.creation_timestamp||m.creation_timestamp||findTs(it);
+      if(t)B.activity.push({type,t,title:it.title||m.title||''});
+    }
+    return arr.length>0;
+  }
+  return false;
+}
+const wanted=p=>/followers_and_following|connections|insights|media\/|\/(posts|reels|stories)(_\d+)?\.json$|^(posts|reels|stories)(_\d+)?\.json$|followers_\d+\.json|following\.json|recently_unfollowed|pending_follow/i.test(p.replace(/\\/g,'/'))&&!/messages|inbox|\/comments|saved|likes\//i.test(p);
+
+async function unzipJson(file){
+  const buf=await file.arrayBuffer(),dv=new DataView(buf),u8=new Uint8Array(buf);
+  let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('not a valid zip file');
+  const n=dv.getUint16(e+10,true);let off=dv.getUint32(e+16,true);
+  if(off===0xFFFFFFFF||n===0xFFFF)throw new Error('zip64');
+  const out=[],dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(off,true)!==0x02014b50)break;
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),nl=dv.getUint16(off+28,true),el=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true),lh=dv.getUint32(off+42,true);
+    const name=dec.decode(u8.subarray(off+46,off+46+nl));
+    off+=46+nl+el+cl;
+    if(!/\.json$/i.test(name)||!wanted(name)||csize===0xFFFFFFFF||lh===0xFFFFFFFF)continue;
+    const ds=lh+30+dv.getUint16(lh+26,true)+dv.getUint16(lh+28,true),data=u8.subarray(ds,ds+csize);
+    out.push({path:name,read:async()=>method===0?dec.decode(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()});
+  }
+  return out;
+}
+async function walk(en,out){
+  if(en.isFile){const f=await new Promise(r=>en.file(r));f.__path=en.fullPath.replace(/^\//,'');if(/\.(json|zip)$/i.test(f.name))out.push(f)}
+  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise((res,rej)=>rd.readEntries(res,rej));for(const c of b)await walk(c,out)}while(b.length)}
+}
+const dedupeUsers=a=>[...new Map(a.map(x=>[x.u.toLowerCase(),x])).values()];
+const dedupeBy=(a,f)=>[...new Map(a.map(x=>[f(x),x])).values()];
+async function loadFiles(files){
+  const msg=$('#loadmsg');msg.textContent='Reading your export…';
+  const src=[],warns=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)){
+      try{src.push(...await unzipJson(f))}catch(e){warns.push(`${f.name}: ${e.message==='zip64'?'this zip is too big to read in the browser — unzip it and drop the folder instead':e.message}`)}
+    }else src.push({path:f.__path||f.webkitRelativePath||f.name,read:()=>f.text()});
+  }
+  const B={followers:[],following:[],unfollowed:[],pending:[],items:[],activity:[]};let used=0;
+  for(const s of src){
+    if(!wanted(s.path))continue;
+    try{if(ingest(s.path,JSON.parse(await s.read()),B))used++}catch{}
+  }
+  if(!used){msg.textContent=warns.join(' · ')||"Couldn't find Instagram data in those files. Make sure you exported as JSON (not HTML) — see the steps below.";$('#howto').open=true;return}
+  for(const k of ['followers','following','unfollowed','pending'])if(B[k].length)DB[k]=dedupeUsers(B[k]);
+  if(B.items.length)DB.items=dedupeBy(B.items,i=>i.type+'|'+i.t+'|'+(i.title||'').slice(0,20));
+  if(B.activity.length)DB.activity=dedupeBy(B.activity,i=>i.type+'|'+i.t);
+  DB.loadedAt=Date.now();saveDB();snapshot();
+  msg.textContent=`Loaded ${used} file${used>1?'s':''}.`+(warns.length?' '+warns.join(' · '):'');
   renderAll();
 }
 function snapshot(){
-  const d=store.get('data',{});if(!d.followers)return;
-  const snaps=store.get('snaps',[]);const day=new Date().toISOString().slice(0,10);
-  const s={day,f:d.followers.map(x=>x.u),g:(d.following||[]).map(x=>x.u)};
+  if(!DB.followers)return;
+  const snaps=store.get('snaps',[]),day=new Date().toISOString().slice(0,10);
+  const s={day,f:DB.followers.map(x=>x.u)};
   const last=snaps[snaps.length-1];
   if(last&&last.day===day)snaps[snaps.length-1]=s;else snaps.push(s);
   store.set('snaps',snaps.slice(-30));
 }
 const drop=$('#drop');
 drop.onclick=()=>$('#file').click();
-$('#file').onchange=e=>readFiles(e.target.files);
+$('#pickfolder').onclick=()=>$('#folder').click();
+$('#file').onchange=e=>loadFiles([...e.target.files]);
+$('#folder').onchange=e=>loadFiles([...e.target.files].filter(f=>/\.(json|zip)$/i.test(f.name)));
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');readFiles(e.dataTransfer.files)};
-$('#wipe').onclick=()=>{if(confirm('Erase everything saved by ReachLab in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('rl_')).forEach(k=>localStorage.removeItem(k));renderAll();$('#loadmsg').textContent='Erased.'}};
-$('#demo').onclick=()=>{
-  const names=Array.from({length:400},(_,i)=>'user_'+(i+1));
-  const pick=(a,b)=>names.slice(a,b).map(u=>({u,t:1700000000}));
-  const d={followers:pick(0,260),following:pick(100,330),unfollowed:pick(380,386),pending:pick(390,394),posts:[]};
-  for(let i=0;i<60;i++){const t=Date.now()/1000-i*86400*2-Math.random()*40000;d.posts.push({t:Math.floor(t),c:'Post #creator #reels'+(i%3?' #photography':'')+' #growth'})}
-  store.set('data',d);
-  const log=[];for(let i=29;i>=0;i--){const dt=new Date(Date.now()-i*864e5).toISOString().slice(0,10);const r=Math.round(900+Math.random()*700+(30-i)*25);log.push({date:dt,reach:r,views:Math.round(r*1.8),story:Math.round(120+Math.random()*80),new:Math.round(Math.random()*14-3),prof:Math.round(40+Math.random()*50)})}
-  store.set('log',log);snapshot();$('#loadmsg').textContent='Demo data loaded (fake accounts).';renderAll();
+drop.ondrop=async e=>{
+  e.preventDefault();drop.classList.remove('over');
+  const ents=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  const files=[];for(const en of ents)await walk(en,files);
+  loadFiles(files.length?files:[...e.dataTransfer.files]);
 };
+$('#wipe').onclick=()=>{if(confirm('Erase everything ReachLab saved in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('rl_')).forEach(k=>localStorage.removeItem(k));DB={};$('#loadmsg').textContent='Erased.';renderAll()}};
+
+/* ---------- demo data ---------- */
+$('#demo').onclick=()=>{
+  const R=(a,b)=>a+Math.random()*(b-a),now=Date.now()/1000;
+  const nm=(a,b)=>Array.from({length:b-a},(_,i)=>({u:'user_'+(a+i+1),t:1700000000}));
+  DB={followers:nm(0,1000),following:nm(300,1200),unfollowed:nm(1300,1306),pending:nm(1350,1354),items:[],activity:[]};
+  const tags=['#creator','#reels','#growth','#photography','#tips','#viral','#fyp','#behindthescenes'];
+  const spec={posts:[45,1400],reels:[32,4200],stories:[100,380]};
+  for(const [type,[n,base]] of Object.entries(spec)){
+    for(let i=0;i<n;i++){
+      const d=new Date((now-R(0,120)*86400)*1000),hr=[8,12,18,21][Math.floor(Math.random()*4)];d.setHours(hr,Math.floor(R(0,59)));
+      let f=R(.6,1.5);const dow=d.getDay();f*=(dow===2||dow===4)?1.3:dow===0?.8:1;f*=(hr>=18)?1.2:1;
+      let title='';
+      if(type!=='stories'){
+        const tg=[...tags].sort(()=>Math.random()-.5).slice(0,2+Math.floor(Math.random()*5));
+        if(tg.includes('#creator'))f*=1.25;if(tg.includes('#viral'))f*=.8;
+        title='Caption '+(i+1)+' '+'word '.repeat(Math.floor(R(3,40)))+tg.join(' ');
+        if(title.length>150)f*=.9;
+      }
+      const reach=Math.round(base*f),t=Math.floor(d.getTime()/1000);
+      const it={type,t,title,reach,imp:Math.round(reach*R(1.1,1.5)),visits:Math.round(reach*R(.01,.04)),follows:Math.round(reach*R(.001,.006))};
+      if(type==='stories'){it.comments=Math.round(reach*R(0,.01));it.shares=Math.round(reach*R(0,.006))}
+      else{it.likes=Math.round(reach*(type==='reels'?R(.02,.05):R(.03,.07)));it.saves=Math.round(reach*R(.005,.02));it.shares=Math.round(reach*R(.003,.02));it.comments=Math.round(reach*R(.001,.006))}
+      DB.items.push(it);DB.activity.push({type,t,title});
+    }
+  }
+  DB.loadedAt=Date.now();saveDB();snapshot();$('#loadmsg').textContent='Demo data loaded (fake accounts and numbers).';renderAll();
+};
+
+/* ---------- upload summary ---------- */
+function renderSummary(){
+  if(!has()){$('#summary').innerHTML='';return}
+  const cnt=t=>{const ins=(DB.items||[]).filter(i=>i.type===t).length,act=(DB.activity||[]).filter(i=>i.type===t).length;return{ins,act}};
+  const tiles=[['Followers',DB.followers?.length,'Followers and following'],['Following',DB.following?.length,'Followers and following']];
+  let html='<div class="grid">'+tiles.map(([l,v])=>`<div class="stat"><b>${v==null?'—':fmt(v)}</b><span>${l}</span></div>`).join('');
+  for(const [t,l] of TYPES){const c=cnt(t);html+=`<div class="stat"><b>${c.ins||c.act||'—'}</b><span>${l}${c.ins?' with insights':c.act?' (no insights)':''}</span></div>`}
+  html+='</div>';
+  const miss=[];
+  if(!DB.followers||!DB.following)miss.push('<b>Followers and following</b> — needed for the Follow-back tab');
+  if(!(DB.items||[]).length)miss.push('<b>Past Instagram insights</b> — needed for reach, saves and shares numbers');
+  else for(const [t,l] of TYPES)if(!(DB.items||[]).some(i=>i.type===t))miss.push(`<b>${l}</b> insights weren't in the export`);
+  html+=miss.length?`<div class="card note"><b>Missing from your export</b><ul class="muted" style="margin:8px 0 0 18px;padding:0">${miss.map(m=>`<li>${m}</li>`).join('')}</ul><p class="muted" style="margin:10px 0 0">Request a new export with those boxes ticked and drop it here — it will be merged in.</p></div>`:'<div class="card note ok"><b>✓ Everything we need is here.</b></div>';
+  html+=`<div class="row"><button class="p" data-go="followback">See follow-back</button><button class="p" data-go="reach">See reach</button><button class="p" data-go="ai">Get AI suggestions</button></div>`;
+  $('#summary').innerHTML=html;
+}
 
 /* ---------- follow-back ---------- */
 let fbMode='nfb';
 function sets(){
-  const d=store.get('data',{});const F=new Map((d.followers||[]).map(x=>[x.u.toLowerCase(),x])),G=new Map((d.following||[]).map(x=>[x.u.toLowerCase(),x]));
-  return{
-    nfb:[...G].filter(([k])=>!F.has(k)).map(([,v])=>v),
-    fans:[...F].filter(([k])=>!G.has(k)).map(([,v])=>v),
-    mutual:[...G].filter(([k])=>F.has(k)).map(([,v])=>v),
-    unf:d.unfollowed||[],pending:d.pending||[],F,G,d};
+  const F=new Map((DB.followers||[]).map(x=>[x.u.toLowerCase(),x])),G=new Map((DB.following||[]).map(x=>[x.u.toLowerCase(),x]));
+  return{nfb:[...G].filter(([k])=>!F.has(k)).map(([,v])=>v),fans:[...F].filter(([k])=>!G.has(k)).map(([,v])=>v),mutual:[...G].filter(([k])=>F.has(k)).map(([,v])=>v),unf:DB.unfollowed||[],pending:DB.pending||[],F,G};
 }
-const modes={nfb:"Don't follow you back",fans:"You don't follow back",mutual:'Mutuals',unf:'Recently unfollowed (by you)',pending:'Pending requests you sent'};
+const modes={nfb:"Don't follow you back",fans:"You don't follow back",mutual:'Mutuals',unf:'You recently unfollowed',pending:'Pending requests'};
+const link=u=>`https://instagram.com/${encodeURIComponent(u)}`;
 function renderFollow(){
+  const ok=!!(DB.followers&&DB.following);
+  $('#fbempty').innerHTML=ok?'':emptyCard(DB.followers||DB.following?'Your export has only one of followers/following. Re-export with <b>Followers and following</b> ticked.':'Upload your export first.');
+  $('#fbmain').style.display=ok?'':'none';
+  if(!ok)return;
   const s=sets();
-  $('#fbstats').innerHTML=[['Followers',s.F.size],['Following',s.G.size],["Don't follow back",s.nfb.length],['Mutuals',s.mutual.length]].map(([l,v])=>`<div class="stat"><b>${fmt(v)}</b><span>${l}</span></div>`).join('');
+  $('#fbstats').innerHTML=[['Followers',s.F.size],['Following',s.G.size],["Don't follow you back",s.nfb.length],['Mutuals',s.mutual.length],['Follow-back rate',pct(s.G.size?s.mutual.length/s.G.size:0,0)]].map(([l,v])=>`<div class="stat"><b>${typeof v==='number'?fmt(v):v}</b><span>${l}</span></div>`).join('');
   $('#fbtabs').innerHTML=Object.entries(modes).map(([k,l])=>`<button class="${k===fbMode?'p':'s'}" data-m="${k}">${l} (${s[k].length})</button>`).join('');
   const q=$('#fsearch').value.toLowerCase();
   const rows=s[fbMode].filter(x=>x.u.toLowerCase().includes(q));
-  $('#fblist').innerHTML=rows.length?rows.map(x=>`<a href="https://instagram.com/${encodeURIComponent(x.u)}" target="_blank" rel="noopener"><i class="av" style="background:hsl(${hue(x.u)} 65% 45%)">${esc(x.u[0].toUpperCase())}</i><span>@${esc(x.u)}</span><small>${x.t?new Date(x.t*1000).toLocaleDateString():''}</small></a>`).join(''):'<div style="padding:14px" class="muted">Nothing here yet — load your export on the Overview tab.</div>';
+  $('#fblist').innerHTML=rows.length?rows.slice(0,500).map(x=>`<a href="${link(x.u)}" target="_blank" rel="noopener"><i class="av" style="background:hsl(${hue(x.u)} 65% 45%)">${esc(x.u[0].toUpperCase())}</i><span>@${esc(x.u)}</span><small>${x.t?new Date(x.t*1000).toLocaleDateString():''}</small></a>`).join('')+(rows.length>500?`<div style="padding:12px" class="muted">Showing 500 of ${rows.length}. Search to narrow down, or export the CSV.</div>`:''):'<div style="padding:16px" class="muted">Nobody here.</div>';
   const snaps=store.get('snaps',[]);
   if(snaps.length>=2){
     const a=snaps[snaps.length-2],b=snaps[snaps.length-1],A=new Set(a.f),B=new Set(b.f);
     const gained=b.f.filter(x=>!A.has(x)),lost=a.f.filter(x=>!B.has(x));
-    $('#diff').innerHTML=`<p>${a.day} → ${b.day}: <b style="color:var(--ok)">+${gained.length}</b> new, <b style="color:var(--a)">−${lost.length}</b> lost</p>
-      <h3>Unfollowed you</h3>${lost.map(u=>`<a class="tag" style="margin:2px" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(u)}">@${esc(u)}</a>`).join(' ')||'—'}
-      <h3>New followers</h3>${gained.map(u=>`<a class="tag" style="margin:2px" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(u)}">@${esc(u)}</a>`).join(' ')||'—'}`;
+    const chips=l=>l.slice(0,200).map(u=>`<a class="tag" style="margin:2px;display:inline-block" target="_blank" rel="noopener" href="${link(u)}">@${esc(u)}</a>`).join(' ')||'—';
+    $('#diff').innerHTML=`<p>${a.day} → ${b.day}: <b style="color:var(--ok)">+${gained.length}</b> new, <b style="color:var(--a)">−${lost.length}</b> lost</p><h3>Unfollowed you</h3>${chips(lost)}<h3>New followers</h3>${chips(gained)}`;
   }
 }
-$('#fbtabs').onclick=e=>{if(e.target.dataset.m){fbMode=e.target.dataset.m;renderFollow()}};
+$('#fbtabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){fbMode=b.dataset.m;renderFollow()}};
 $('#fsearch').oninput=renderFollow;
-$('#fcsv').onclick=()=>download('instagram-'+fbMode+'.csv','username,date\n'+sets()[fbMode].map(x=>x.u+','+(x.t?new Date(x.t*1000).toISOString().slice(0,10):'')).join('\n'));
-function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click()}
+$('#fcsv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['username,date\n'+sets()[fbMode].map(x=>x.u+','+(x.t?new Date(x.t*1000).toISOString().slice(0,10):'')).join('\n')],{type:'text/csv'}));a.download='instagram-'+fbMode+'.csv';a.click()};
+const emptyCard=t=>`<div class="card" style="text-align:center;padding:40px"><p class="muted" style="font-size:15px">${t}</p><button class="p" data-go="upload">Go to upload</button></div>`;
 
-/* ---------- reach log ---------- */
-const getLog=()=>store.get('log',[]).sort((a,b)=>a.date.localeCompare(b.date));
-$('#r_date').valueAsDate=new Date();
-$('#r_add').onclick=()=>{
-  const date=$('#r_date').value;if(!date)return;
-  const e={date,reach:+$('#r_reach').value||0,views:+$('#r_views').value||0,story:+$('#r_story').value||0,new:+$('#r_new').value||0,prof:+$('#r_prof').value||0};
-  const log=getLog().filter(x=>x.date!==date);log.push(e);store.set('log',log);
-  ['reach','views','story','new','prof'].forEach(k=>$('#r_'+k).value='');renderAll();
-};
-$('#r_clr').onclick=()=>{if(confirm('Clear the reach log?')){store.set('log',[]);renderAll()}};
-$('#r_csv').onclick=()=>download('reach-log.csv','date,reach,views,story,new,prof\n'+getLog().map(x=>[x.date,x.reach,x.views,x.story,x.new,x.prof].join(',')).join('\n'));
-$('#r_imp').onclick=()=>$('#r_impf').click();
-$('#r_impf').onchange=async e=>{
-  const lines=(await e.target.files[0].text()).trim().split(/\r?\n/).slice(1);const m=new Map(getLog().map(x=>[x.date,x]));
-  for(const l of lines){const [date,reach,views,story,nw,prof]=l.split(',');if(/^\d{4}-\d{2}-\d{2}$/.test(date))m.set(date,{date,reach:+reach||0,views:+views||0,story:+story||0,new:+nw||0,prof:+prof||0})}
-  store.set('log',[...m.values()]);renderAll();
-};
-const sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+/* ---------- reach ---------- */
+const rch=i=>i.reach??i.imp??0;
+const eng=i=>(i.likes||0)+(i.comments||0)+(i.saves||0)+(i.shares||0);
+const insOf=t=>(DB.items||[]).filter(i=>i.type===t&&rch(i)>0).sort((a,b)=>a.t-b.t);
+const actOf=t=>{const a=(DB.activity||[]).filter(i=>i.type===t);return(a.length?a:(DB.items||[]).filter(i=>i.type===t)).sort((a,b)=>a.t-b.t)};
+let rType='reels';
+const trunc=(s,n)=>{s=String(s||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s||'(no caption)'};
+const dstr=t=>t?new Date(t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'2-digit'}):'–';
+function typeStats(t){
+  const it=insOf(t);if(!it.length)return null;
+  const r=it.map(rch),e=sum(it.map(eng)),tot=sum(r);
+  return{n:it.length,avg:avg(r),med:med(r),tot,engRate:tot?e/tot:0,saves:tot?sum(it.map(i=>i.saves||0))/tot*1000:0,shares:tot?sum(it.map(i=>i.shares||0))/tot*1000:0,follows:tot?sum(it.map(i=>i.follows||0))/tot*1000:0,items:it};
+}
+function perWeek(t){
+  const a=actOf(t);if(a.length<2)return a.length?a.length:0;
+  const span=(a[a.length-1].t-a[0].t)/604800;return a.length/Math.max(span,1);
+}
+function heatHTML(t){
+  const it=insOf(t),useReach=it.length>=5,src=useReach?it:actOf(t);
+  const sumG=Array.from({length:7},()=>Array(24).fill(0)),cnt=Array.from({length:7},()=>Array(24).fill(0));
+  src.forEach(p=>{const d=new Date(p.t*1000);sumG[d.getDay()][d.getHours()]+=useReach?rch(p):1;cnt[d.getDay()][d.getHours()]++});
+  const val=(d,h)=>cnt[d][h]?(useReach?sumG[d][h]/cnt[d][h]:sumG[d][h]):0;
+  const mx=Math.max(1,...sumG.map((r,d)=>r.map((_,h)=>val(d,h))).flat());
+  return `<div class="heat"><div class="lbl"></div>${Array.from({length:24},(_,h)=>`<div class="lbl" style="justify-content:center">${h%3?'':h}</div>`).join('')}${DAYS.map((D,d)=>`<div class="lbl">${D}</div>`+Array.from({length:24},(_,h)=>{const v=val(d,h);return `<div title="${D} ${h}:00 — ${cnt[d][h]} ${TNAME[t]}s${useReach?', avg reach '+fmt(v):''}" style="background:rgba(255,77,141,${v?(.18+.82*v/mx).toFixed(2):0})"></div>`}).join('')).join('')}</div><p class="muted" style="margin:8px 0 0">${useReach?'Brighter = higher average reach for content posted in that hour.':'Brighter = you post more often at that hour (no reach data for this type).'} Your device's time zone.</p>`;
+}
 function renderReach(){
-  const log=getLog(),last=log.slice(-7),prev=log.slice(-14,-7);
-  const chg=(k)=>{const a=sum(last,k),b=sum(prev,k);return b?` <small style="color:${a>=b?'var(--ok)':'var(--a)'}">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)/b*100))}%</small>`:''};
-  $('#rsum').innerHTML=log.length?[['Reach (7d)','reach'],['Views (7d)','views'],['Story views (7d)','story'],['Net followers (7d)','new'],['Profile visits (7d)','prof']].map(([l,k])=>`<div class="stat"><b>${fmt(sum(last,k))}${chg(k)}</b><span>${l}</span></div>`).join(''):'';
-  $('#rtable').innerHTML=log.length?'<tr><th>Date</th><th>Reach</th><th>Views</th><th>Stories</th><th>Net followers</th><th>Visits</th><th></th></tr>'+[...log].reverse().slice(0,30).map(x=>`<tr><td>${x.date}</td><td>${fmt(x.reach)}</td><td>${fmt(x.views)}</td><td>${fmt(x.story)}</td><td>${x.new>0?'+':''}${x.new}</td><td>${fmt(x.prof)}</td><td><button class="s" data-del="${x.date}">×</button></td></tr>`).join(''):'';
+  const body=$('#reachbody');
+  if(!(DB.items||[]).length&&!(DB.activity||[]).length){body.innerHTML=emptyCard('Upload your export to see reach for stories, posts and reels.');return}
+  const st=Object.fromEntries(TYPES.map(([t])=>[t,typeStats(t)]));
+  const maxAvg=Math.max(1,...Object.values(st).map(s=>s?s.avg:0));
+  let html='<div class="grid">'+TYPES.map(([t,l])=>{const s=st[t];return s?`<div class="stat"><span>${l} · avg reach</span><b>${fmt(s.avg)}</b><div class="bar"><i style="width:${s.avg/maxAvg*100}%"></i></div><span>${s.n} ${TNAME[t]}s · ${pct(s.engRate)} engagement</span></div>`:`<div class="stat"><span>${l}</span><b>—</b><span>${actOf(t).length?actOf(t).length+' found, but no insights in export':'none found'}</span></div>`}).join('')+'</div>';
+  html+=`<div class="seg">${TYPES.map(([t,l])=>`<button data-rt="${t}" class="${t===rType?'on':''}">${l}</button>`).join('')}</div>`;
+  const s=st[rType],l=TYPES.find(x=>x[0]===rType)[1];
+  if(s){
+    html+=`<div class="grid" style="margin-top:16px">
+      <div class="stat"><b>${fmt(s.avg)}</b><span>Average reach</span></div>
+      <div class="stat"><b>${fmt(s.med)}</b><span>Median reach</span></div>
+      <div class="stat"><b>${fmt(s.tot)}</b><span>Total reach (${s.n} ${TNAME[rType]}s)</span></div>
+      <div class="stat"><b>${pct(s.engRate)}</b><span>Engagement per reach</span></div>
+      <div class="stat"><b>${perWeek(rType).toFixed(1)}</b><span>${l} per week</span></div>
+      ${rType!=='stories'?`<div class="stat"><b>${s.saves.toFixed(1)}</b><span>Saves per 1,000 reached</span></div>`:''}
+      <div class="stat"><b>${s.shares.toFixed(1)}</b><span>Shares per 1,000 reached</span></div>
+      <div class="stat"><b>${s.follows.toFixed(1)}</b><span>New follows per 1,000 reached</span></div></div>
+      <div class="card"><h2>${l}: reach over time</h2><p class="muted" style="margin:0 0 8px">Each bar is one ${TNAME[rType]}. The line is a 5-item moving average.</p><canvas id="rchart"></canvas></div>`;
+    const top=[...s.items].sort((a,b)=>rch(b)-rch(a));
+    const row=i=>`<tr><td>${dstr(i.t)}</td><td style="text-align:left">${esc(rType==='stories'?'Story':trunc(i.title,52))}</td><td>${fmt(rch(i))}</td><td>${pct(rch(i)?eng(i)/rch(i):0)}</td><td>${fmt((i.saves||0)+(i.shares||0))}</td></tr>`;
+    const head='<tr><th>Date</th><th style="text-align:left">Caption</th><th>Reach</th><th>Eng.</th><th>Saves+shares</th></tr>';
+    html+=`<div class="card"><h2>Top ${Math.min(5,top.length)} ${l.toLowerCase()}</h2><table>${head}${top.slice(0,5).map(row).join('')}</table>${top.length>8?`<h3>Weakest ${Math.min(3,top.length-5)}</h3><table>${top.slice(-3).reverse().map(row).join('')}</table>`:''}</div>`;
+  }else html+=`<div class="card" style="margin-top:16px"><p class="muted">No ${l.toLowerCase()} insights in your export.${actOf(rType).length?` We found ${actOf(rType).length} ${l.toLowerCase()}, so timing is shown below, but reach numbers need <b>Past Instagram insights</b> ticked in the export.`:''}</p></div>`;
+  html+=`<div class="card"><h2>When you post ${l.toLowerCase()}</h2>${heatHTML(rType)}</div>`;
+  body.innerHTML=html;
+  if(s)drawBars($('#rchart'),s.items);
 }
-$('#rtable').onclick=e=>{if(e.target.dataset.del){store.set('log',getLog().filter(x=>x.date!==e.target.dataset.del));renderAll()}};
-function drawReach(){
-  const c=$('#chart'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;
+$('#reachbody').onclick=e=>{const b=e.target.closest('[data-rt]');if(b){rType=b.dataset.rt;renderReach()}};
+function drawBars(c,items){
+  const dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;
   const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
-  const log=getLog().slice(-30);if(log.length<2){g.fillStyle='#9b9bb0';g.font='14px system-ui';g.fillText('Add at least 2 days to see the trend.',14,30);return}
-  const series=[['reach','#ff4d8d'],['story','#8b5cf6']];
-  const max=Math.max(...log.map(x=>Math.max(x.reach,x.story)),1),pad=28;
-  g.strokeStyle='#2a2a36';g.fillStyle='#9b9bb0';g.font='11px system-ui';
-  for(let i=0;i<=4;i++){const y=pad/2+(H-pad-10)*i/4;g.beginPath();g.moveTo(40,y);g.lineTo(W,y);g.stroke();g.fillText(Math.round(max*(1-i/4)),2,y+4)}
-  series.forEach(([k,col])=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();log.forEach((x,i)=>{const px=40+(W-50)*i/(log.length-1),py=pad/2+(H-pad-10)*(1-x[k]/max);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();g.fillStyle=col;g.fillText(k==='reach'?'● Reach':'● Story views',k==='reach'?50:120,H-4)});
-  g.fillStyle='#9b9bb0';g.fillText(log[0].date,40,H-16);g.fillText(log[log.length-1].date,W-62,H-16);
+  const v=items.map(rch),max=Math.max(...v,1),L=44,B=26,T=10,pw=W-L-8,ph=H-B-T;
+  g.font='11px system-ui';g.textBaseline='middle';
+  for(let i=0;i<=4;i++){const y=T+ph*i/4;g.strokeStyle='rgba(255,255,255,.07)';g.beginPath();g.moveTo(L,y);g.lineTo(W-8,y);g.stroke();g.fillStyle='#8d8da6';g.fillText(fmt(max*(1-i/4)),2,y)}
+  const bw=Math.max(2,Math.min(26,pw/v.length-2));
+  const grad=g.createLinearGradient(0,T,0,T+ph);grad.addColorStop(0,'#ff4d8d');grad.addColorStop(1,'#8b5cf6');
+  g.fillStyle=grad;g.globalAlpha=.75;
+  v.forEach((x,i)=>{const px=L+pw*(i+.5)/v.length-bw/2,h=ph*x/max;g.fillRect(px,T+ph-h,bw,h)});
+  g.globalAlpha=1;g.strokeStyle='#38bdf8';g.lineWidth=2;g.beginPath();
+  v.forEach((_,i)=>{const w=v.slice(Math.max(0,i-4),i+1),m=avg(w),px=L+pw*(i+.5)/v.length,py=T+ph*(1-m/max);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();
+  g.fillStyle='#8d8da6';g.textBaseline='alphabetic';g.fillText(dstr(items[0].t),L,H-6);const e=dstr(items[items.length-1].t);g.fillText(e,W-8-g.measureText(e).width,H-6);
 }
-addEventListener('resize',()=>$('#reach').classList.contains('on')&&drawReach());
+addEventListener('resize',()=>cur==='reach'&&renderReach());
 
-/* ---------- posting habits ---------- */
-function renderContent(){
-  const posts=store.get('data',{}).posts||[];
-  const grid=Array.from({length:7},()=>Array(24).fill(0));
-  posts.forEach(p=>{const d=new Date(p.t*1000);grid[d.getDay()][d.getHours()]++});
-  const mx=Math.max(1,...grid.flat()),days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  $('#heat').innerHTML='<div class="lbl"></div>'+Array.from({length:24},(_,h)=>`<div class="lbl" style="justify-content:center">${h%3?'':h}</div>`).join('')+grid.map((r,d)=>`<div class="lbl">${days[d]}</div>`+r.map((v,h)=>`<div title="${days[d]} ${h}:00 — ${v} posts" style="background:rgba(255,77,141,${v?.15+.85*v/mx:0})"></div>`).join('')).join('');
-  if(posts.length){
-    const sorted=posts.map(p=>p.t).sort((a,b)=>a-b),span=(sorted[sorted.length-1]-sorted[0])/604800||1;
-    const flat=grid.flat(),best=flat.indexOf(Math.max(...flat));
-    $('#postsum').innerHTML=`${posts.length} posts · about <b>${(posts.length/span).toFixed(1)}/week</b> · most common slot: <b>${days[Math.floor(best/24)]} ${best%24}:00</b>`;
-  } else $('#postsum').textContent='No posts loaded yet.';
-  const tags={};posts.forEach(p=>(p.c.match(/#[\p{L}\p{N}_]+/gu)||[]).forEach(t=>tags[t.toLowerCase()]=(tags[t.toLowerCase()]||0)+1));
-  const top=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  if(top.length)$('#tags').innerHTML=top.map(([t,n])=>`<span class="tag" style="margin:3px;display:inline-block">${esc(t)} · ${n}</span>`).join('');
-}
-
-/* ---------- tips engine ---------- */
-function renderOverview(){
-  const s=sets(),log=getLog(),posts=s.d.posts||[],tips=[];
-  const nF=s.F.size,nG=s.G.size;
-  $('#ovstats').innerHTML=nF||nG?[['Followers',nF],['Following',nG],['Follow-back rate',nG?Math.round(s.mutual.length/nG*100)+'%':'–'],['Fans you don\'t follow',s.fans.length]].map(([l,v])=>`<div class="stat"><b>${typeof v==='number'?fmt(v):v}</b><span>${l}</span></div>`).join(''):'';
-  if(!nF&&!log.length)tips.push(['👋','Load your export or add a few days of reach numbers to get tailored tips.']);
-  if(nG&&nF&&nG>nF*1.5)tips.push(['⚖️',`You follow ${fmt(nG)} but have ${fmt(nF)} followers. A lopsided ratio hurts credibility — prune inactive/non-reciprocal accounts slowly (a few a day).`]);
-  if(s.nfb.length>50)tips.push(['🧹',`${s.nfb.length} accounts don't follow you back. Keep the ones you genuinely want content from; clear out the rest.`]);
-  if(posts.length>3){
-    const sorted=posts.map(p=>p.t).sort((a,b)=>a-b),span=(sorted[sorted.length-1]-sorted[0])/604800||1,pw=posts.length/span;
-    if(pw<3)tips.push(['📅',`You post ~${pw.toFixed(1)}×/week. Accounts that grow usually post 3–5 feed posts/Reels weekly plus daily Stories.`]);
-    const recent=posts.filter(p=>p.t>Date.now()/1000-30*864e5).length;
-    if(recent<4)tips.push(['⏸️',`Only ${recent} posts in the last 30 days. Consistency matters more than perfection — batch-create content once a week.`]);
-    const tc=posts.map(p=>(p.c.match(/#\w+/g)||[]).length),avg=tc.reduce((a,b)=>a+b,0)/tc.length;
-    if(avg>12)tips.push(['#️⃣',`You average ${avg.toFixed(0)} hashtags/post. Instagram recommends 3–5 relevant ones; stuffing looks spammy.`]);
-    if(avg<1)tips.push(['#️⃣','You rarely use hashtags. 3–5 specific niche tags (plus keywords in your caption) help discovery.']);
+/* ---------- analysis for AI tab ---------- */
+const BUCKETS=[['early morning (12–6am)',0,6],['morning (6am–12pm)',6,12],['afternoon (12–5pm)',12,17],['evening (5–9pm)',17,21],['night (9pm–12am)',21,24]];
+function analyze(){
+  const A={types:{}},s=DB.followers&&DB.following?sets():null;
+  A.followers=DB.followers?.length??null;A.following=DB.following?.length??null;
+  if(s){A.notFollowingBack=s.nfb.length;A.followBackRate=s.G.size?s.mutual.length/s.G.size:0;A.fansYouDontFollow=s.fans.length}
+  for(const [t] of TYPES){
+    const st=typeStats(t);
+    A.types[t]={perWeek:+perWeek(t).toFixed(2),count:actOf(t).length};
+    if(st)Object.assign(A.types[t],{withInsights:st.n,avgReach:Math.round(st.avg),medianReach:Math.round(st.med),engagementRate:+st.engRate.toFixed(4),savesPer1000:+st.saves.toFixed(1),sharesPer1000:+st.shares.toFixed(1),followsPer1000:+st.follows.toFixed(2)});
   }
-  if(log.length>=7){
-    const last=log.slice(-7),prev=log.slice(-14,-7),r=sum(last,'reach'),pr=sum(prev,'reach');
-    if(prev.length>=3){
-      const ch=(r-pr)/pr*100;
-      tips.push([ch>=0?'📈':'📉',ch>=0?`Reach is up ${ch.toFixed(0)}% vs. last week — look at what you posted and repeat that format.`:`Reach is down ${Math.abs(ch).toFixed(0)}% vs. last week. Try more Reels and collab posts, and reply to every comment in the first hour.`]);
-    }
-    const ratio=sum(last,'story')/Math.max(1,sum(last,'reach'));
-    const prof=sum(last,'prof')/Math.max(1,r);
-    if(prof<0.03)tips.push(['🎯',`Only ${(prof*100).toFixed(1)}% of reached accounts visit your profile. Stronger hooks in the first 2 seconds, clear CTAs, and a keyword-rich bio help.`]);
-    if(nF&&sum(last,'story')/7<nF*0.03)tips.push(['📲',`Stories reach under 3% of followers/day. Use polls, quizzes and question stickers — interaction tells the algorithm to show you to more people.`]);
-    const best=[...log].sort((a,b)=>b.reach-a.reach)[0];
-    tips.push(['🏆',`Your best day was ${best.date} (${fmt(best.reach)} reach). What did you post? Make more of that.`]);
+  const all=(DB.items||[]).filter(i=>i.t&&rch(i)>0&&i.type!=='stories');
+  const norm=i=>{const m=A.types[i.type].avgReach;return m?rch(i)/m:1}; // reach relative to own type average
+  A.overallFeed=all.length;
+  // timing (relative performance)
+  const grp=(keyf)=>{const m={};all.forEach(i=>{const k=keyf(new Date(i.t*1000));(m[k]=m[k]||[]).push(norm(i))});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k,n:v.length,lift:avg(v)})).sort((a,b)=>b.lift-a.lift)};
+  A.byDay=grp(d=>DAYS[d.getDay()]);
+  A.byTime=grp(d=>BUCKETS.find(b=>d.getHours()>=b[1]&&d.getHours()<b[2])[0]);
+  // captions
+  const withCap=all.filter(i=>i.title);
+  const lenB=n=>n<50?'short (under 50 characters)':n<150?'medium (50–150 characters)':'long (150+ characters)';
+  const lm={};withCap.forEach(i=>(lm[lenB(i.title.length)]=lm[lenB(i.title.length)]||[]).push(norm(i)));
+  A.byLength=Object.entries(lm).filter(([,v])=>v.length>=5).map(([k,v])=>({k,n:v.length,lift:avg(v)})).sort((a,b)=>b.lift-a.lift);
+  const tm={};withCap.forEach(i=>[...new Set((i.title.match(/#[\p{L}\p{N}_]+/gu)||[]).map(x=>x.toLowerCase()))].forEach(t=>(tm[t]=tm[t]||[]).push(norm(i))));
+  A.tags=Object.entries(tm).filter(([,v])=>v.length>=3).map(([k,v])=>({k,n:v.length,lift:avg(v)})).sort((a,b)=>b.lift-a.lift);
+  const tc=withCap.map(i=>(i.title.match(/#[\p{L}\p{N}_]+/gu)||[]).length);
+  A.avgTags=tc.length?avg(tc):null;
+  const tcMap={};withCap.forEach((i,j)=>{const b=tc[j]<=5?'0–5 hashtags':'6+ hashtags';(tcMap[b]=tcMap[b]||[]).push(norm(i))});
+  A.byTagCount=Object.entries(tcMap).filter(([,v])=>v.length>=5).map(([k,v])=>({k,n:v.length,lift:avg(v)}));
+  // trend (anchored to newest item, not today)
+  if(all.length>=8){
+    const end=Math.max(...all.map(i=>i.t)),r1=all.filter(i=>i.t>end-30*86400).map(norm),r0=all.filter(i=>i.t<=end-30*86400&&i.t>end-60*86400).map(norm);
+    if(r1.length>=3&&r0.length>=3)A.trend={recent:avg(r1),prior:avg(r0),change:avg(r1)/avg(r0)-1};
   }
-  tips.push(['🎬','Reels are still the main reach driver for non-followers. Aim for 7–30s, strong hook, original audio or trending audio used creatively.']);
-  tips.push(['💬','Sends and saves are weighted heavily by the algorithm. Make shareable, useful, or relatable posts — "send this to someone who…".']);
-  tips.push(['🤝','Collab posts show your content to the partner\'s audience. Use the Collab feature with accounts of similar size.']);
-  tips.push(['🔎','Instagram search is keyword-based now: put your niche keywords in your name field, bio, captions and alt text.']);
-  $('#tips').innerHTML=tips.map(([i,t])=>`<div class="tip"><i>${i}</i><div>${t}</div></div>`).join('');
+  // gaps
+  const feed=(DB.activity?.length?DB.activity:DB.items||[]).filter(i=>i.type!=='stories').map(i=>i.t).sort((a,b)=>a-b);
+  if(feed.length>=5){let mg=0;for(let i=1;i<feed.length;i++)if(feed[feed.length-1]-feed[i]<90*86400)mg=Math.max(mg,(feed[i]-feed[i-1])/86400);A.maxGapDays=Math.round(mg)}
+  // stories vs followers
+  if(A.types.stories.avgReach&&A.followers)A.storyReachPct=A.types.stories.avgReach/A.followers;
+  if(A.types.reels.avgReach&&A.types.posts.avgReach)A.reelsVsPosts=A.types.reels.avgReach/A.types.posts.avgReach;
+  const best=[...(DB.items||[])].filter(i=>i.type!=='stories'&&rch(i)>0).sort((a,b)=>norm(b)-norm(a))[0];
+  if(best)A.best={type:best.type,date:dstr(best.t),reach:rch(best),caption:trunc(best.title,80),multiple:norm(best)};
+  return A;
 }
-
-/* ---------- Graph API ---------- */
-const G='https://graph.facebook.com/v21.0';
-const cred=store.get('cred',{});$('#a_id').value=cred.id||'';$('#a_tok').value=cred.tok||'';
-$('#a_save').onclick=()=>{store.set('cred',{id:$('#a_id').value.trim(),tok:$('#a_tok').value.trim()});$('#a_msg').textContent='Saved locally.'};
-async function gq(path,params){
-  const {tok}=store.get('cred',{});if(!tok)throw new Error('Save your token first.');
-  const u=new URL(G+path);Object.entries({...params,access_token:tok}).forEach(([k,v])=>u.searchParams.set(k,v));
-  const r=await fetch(u);const j=await r.json();if(j.error)throw new Error(j.error.message);return j;
+function makeTips(A){
+  const T=[],add=(p,i,title,body,ev)=>T.push({p,i,title,body,ev});
+  const ty=A.types,fh=n=>n.toFixed(1);
+  const hasIns=Object.values(ty).some(x=>x.avgReach);
+  if(A.followBackRate!=null&&A.following>A.followers*1.3&&A.notFollowingBack>40)
+    add(3,'⚖️','Rebalance who you follow',`Your follow ratio is lopsided. Gradually unfollow accounts that aren't in your niche or never engage, a handful per day. It sharpens your Home feed and makes your profile look more credible to new visitors.`,`Following ${fmt(A.following)} vs ${fmt(A.followers)} followers; ${fmt(A.notFollowingBack)} don't follow back.`);
+  if(A.fansYouDontFollow>50)add(1,'💬','Turn fans into conversations',`${fmt(A.fansYouDontFollow)} people follow you that you don't follow. You don't need to follow everyone back, but replying to their comments and DMs in the first hour after posting boosts early engagement, which is what the algorithm tests new content on.`,'');
+  if(ty.reels.avgReach&&ty.posts.avgReach){
+    const r=A.reelsVsPosts;
+    if(r>1.3&&ty.reels.perWeek<ty.posts.perWeek+2)add(5,'🎬','Post more Reels',`Reels reach ${fh(r)}× more people than your photo/carousel posts. Shift your mix toward 3–4 Reels a week and keep posts for your most shareable ideas.`,`Avg reach: reels ${fmt(ty.reels.avgReach)} vs posts ${fmt(ty.posts.avgReach)}. You post ${fh(ty.reels.perWeek)} reels/week.`);
+    else if(r<.8)add(4,'🖼️','Your posts outperform your Reels',`Reels usually win on reach, so yours may need stronger hooks. Open with the payoff or a bold on-screen line in the first 1–2 seconds and keep them under ~25s while you test.`,`Avg reach: reels ${fmt(ty.reels.avgReach)} vs posts ${fmt(ty.posts.avgReach)}.`);
+  }
+  if(ty.reels.count&&ty.reels.perWeek<2)add(4,'📅','Raise your Reels cadence',`Most creators who grow through Reels post at least 3 a week. Batch-film once a week so it's sustainable.`,`Currently ${fh(ty.reels.perWeek)} reels/week.`);
+  if(ty.posts.count&&ty.posts.perWeek<2)add(3,'📅','Post to the feed more consistently',`Aim for at least 3 feed posts or carousels per week. Carousels earn extra reach since Instagram re-shows them if the first slide is skipped.`,`Currently ${fh(ty.posts.perWeek)} posts/week.`);
+  if(ty.stories.count&&ty.stories.perWeek<7)add(2,'📲','Show up in Stories daily',`Stories are how existing followers stay connected to you. Aim for 3–5 frames a day with at least one interactive sticker (poll, quiz, question).`,`Currently ${fh(ty.stories.perWeek)} stories/week.`);
+  if(A.storyReachPct!=null&&A.storyReachPct<.05)add(3,'🎯','Stories are reaching few followers',`Under 5% of followers see an average story. Use stickers, reply to every response, and post when you're most active; early taps push your stories to the front of the tray.`,`Avg story reach ${fmt(ty.stories.avgReach)} = ${pct(A.storyReachPct)} of followers.`);
+  if(A.byDay?.length>=2){const b=A.byDay[0],w=A.byDay[A.byDay.length-1];if(b.lift>1.12)add(4,'🗓️',`Post more on ${b.k}s`,`Content posted on ${b.k} performs best for you. Schedule your strongest ideas there and avoid dumping top content on ${w.k}.`,`${b.k}: ${fh(b.lift)}× your average reach (${b.n} items). Worst: ${w.k} at ${fh(w.lift)}×.`)}
+  if(A.byTime?.length>=2){const b=A.byTime[0];if(b.lift>1.1)add(4,'⏰',`Best window: ${b.k}`,`Your feed content does best when posted in the ${b.k}. Publish just before your audience is active.`,`${fh(b.lift)}× your average reach across ${b.n} items.`)}
+  if(A.tags?.length){
+    const good=A.tags.filter(t=>t.lift>1.1).slice(0,4),bad=A.tags.filter(t=>t.lift<.9).slice(-3);
+    if(good.length)add(3,'#️⃣','Lean into your winning hashtags',`Content tagged ${esc(good.map(t=>t.k).join(', '))} gets more reach for you. Pair 3–5 specific tags with keywords in the caption.`,good.map(t=>`${t.k} ${fh(t.lift)}× (${t.n})`).join(' · '));
+    if(bad.length)add(2,'🚫','Retire weak hashtags',`These tags correlate with below-average reach: ${esc(bad.map(t=>t.k).join(', '))}. Swap them for niche tags that describe the actual content.`,bad.map(t=>`${t.k} ${fh(t.lift)}× (${t.n})`).join(' · '));
+  }
+  if(A.byTagCount?.length===2){const [a,b]=[...A.byTagCount].sort((x,y)=>y.lift-x.lift);if(a.lift/b.lift>1.1)add(2,'🔢',`${a.k} works better`,`Posts with ${a.k} outperform posts with ${b.k}.`,`${fh(a.lift)}× vs ${fh(b.lift)}× average reach.`)}
+  if(A.byLength?.length>=2){const b=A.byLength[0],w=A.byLength[A.byLength.length-1];if(b.lift/w.lift>1.12)add(2,'✍️',`Try ${b.k} captions`,`Your ${b.k} captions beat your ${w.k} ones.`,`${fh(b.lift)}× vs ${fh(w.lift)}× average reach.`)}
+  for(const t of ['posts','reels']){const x=ty[t];if(x.engagementRate!=null){
+    if(x.savesPer1000<4)add(3,'🔖',`Make your ${t} more saveable`,`Saves and shares are the strongest signals Instagram weights for distribution to non-followers. Use checklists, templates, "save this for later" prompts and relatable "send this to…" lines.`,`${x.savesPer1000} saves and ${x.sharesPer1000} shares per 1,000 reached.`);
+    if(x.followsPer1000!=null&&x.followsPer1000<1.5)add(3,'➕',`Convert more ${t} viewers into followers`,`People are seeing your ${t} but not following. Add a clear reason to follow ("part 3 tomorrow", a series name) and make sure your bio states what you offer.`,`${x.followsPer1000} new follows per 1,000 reached.`)}}
+  if(A.trend){const c=A.trend.change;add(c<-.1?5:2,c>=0?'📈':'📉',c>=0?'Your reach is trending up':'Your reach has slipped lately',c>=0?`Reach is ahead of the previous 30 days. Find what changed (topic, format, timing) and repeat it deliberately.`:`Recent content is performing below your previous 30 days. Revisit your top-performing formats and hooks and re-test them.`,`${c>=0?'+':''}${Math.round(c*100)}% vs the prior 30 days (relative to each format's average).`)}
+  if(A.maxGapDays>=10)add(4,'⏸️','Avoid long gaps',`Long silences reset momentum. If life gets busy, queue a few evergreen posts in advance.`,`Your longest gap in the last 90 days was ${A.maxGapDays} days.`);
+  if(A.best)add(3,'🏆','Remake your best performer',`Your standout ${TNAME[A.best.type]} reached ${fmt(A.best.reach)} (${fh(A.best.multiple)}× your average for that format). Make a follow-up, part 2, or a fresh angle on the same idea.`,`${A.best.date}: "${A.best.caption}"`);
+  if(!hasIns)add(5,'📦','Add insights data for sharper advice','Your export has no reach numbers, so these tips can only use follow data and posting frequency. Re-export with <b>Past Instagram insights</b> ticked.','');
+  add(1,'🤝','Use Collab posts','Collab posts appear on both accounts, putting your content in front of a partner\'s audience. Pair up with creators of similar size.','');
+  add(1,'🔎','Write for Instagram search','Instagram search is keyword-based now. Put your niche words in your name field, bio, captions and alt text.','');
+  return T.sort((a,b)=>b.p-a.p);
 }
-$('#a_pull').onclick=async()=>{
-  const {id}=store.get('cred',{});const msg=$('#a_msg');
-  try{
-    if(!id)throw new Error('Save your IG user ID first.');
-    msg.textContent='Fetching…';
-    const until=Math.floor(Date.now()/1000),since=until-29*86400;
-    const out={};
-    for(const m of ['reach','profile_views','follows_and_unfollows']){
-      try{
-        const j=await gq(`/${id}/insights`,{metric:m,period:'day',metric_type:'time_series',since,until});
-        (j.data[0]?.values||[]).forEach(v=>{const d=v.end_time.slice(0,10);out[d]=out[d]||{};out[d][m]=typeof v.value==='object'?(v.value.follower_count||0)-(v.value.unfollower_count||0):v.value});
-      }catch(e){if(m==='reach')throw e}
-    }
-    const m=new Map(getLog().map(x=>[x.date,x]));
-    Object.entries(out).forEach(([date,o])=>{const old=m.get(date)||{date,views:0,story:0};m.set(date,{...old,date,reach:o.reach??old.reach??0,prof:o.profile_views??old.prof??0,new:o.follows_and_unfollows??old.new??0})});
-    store.set('log',[...m.values()]);msg.textContent=`Imported ${Object.keys(out).length} days. (Story views per day aren't available as history — log those manually.)`;renderAll();
-  }catch(e){msg.textContent='Error: '+e.message}
-};
-$('#l_go').onclick=async()=>{
-  const u=$('#l_user').value.trim().replace(/^@/,''),out=$('#l_out'),{id}=store.get('cred',{});
-  if(!u)return;out.innerHTML='<p class="muted">Looking up…</p>';
-  try{
-    if(!id)throw new Error('Save your IG user ID + token first (needed to authenticate the lookup).');
-    const j=await gq('/'+id,{fields:`business_discovery.username(${u}){username,name,biography,followers_count,follows_count,media_count,media.limit(30){like_count,comments_count,media_type,timestamp,caption}}`});
-    const b=j.business_discovery,med=(b.media?.data||[]);
-    const eng=med.length?med.reduce((t,m)=>t+(m.like_count||0)+(m.comments_count||0),0)/med.length:0;
-    const rate=b.followers_count?eng/b.followers_count*100:0;
-    const byType={};med.forEach(m=>{const t=m.media_type;byType[t]=byType[t]||{n:0,e:0};byType[t].n++;byType[t].e+=(m.like_count||0)+(m.comments_count||0)});
-    out.innerHTML=`<div class="grid"><div class="stat"><b>${fmt(b.followers_count)}</b><span>Followers</span></div><div class="stat"><b>${fmt(b.follows_count)}</b><span>Following</span></div><div class="stat"><b>${fmt(b.media_count)}</b><span>Posts</span></div><div class="stat"><b>${rate.toFixed(2)}%</b><span>Engagement rate (last ${med.length})</span></div></div>
-    <p class="muted">${esc(b.biography||'')}</p><h3>Engagement by format</h3>${Object.entries(byType).map(([t,v])=>`<span class="tag" style="margin:3px">${t}: avg ${Math.round(v.e/v.n)} (${v.n} posts)</span>`).join('')}
-    <p class="muted">Benchmark: 1–3% is typical; above 3% is strong. Study their top formats and posting cadence.</p>`;
-  }catch(e){out.innerHTML=`<p style="color:var(--a)">${esc(e.message)}</p><p class="muted">Personal accounts, private accounts and unknown usernames can't be looked up.</p>`}
-};
+function aiSummary(A){
+  const r=x=>x==null?undefined:+x.toFixed(2);
+  return {followers:A.followers,following:A.following,notFollowingBack:A.notFollowingBack,fansYouDontFollow:A.fansYouDontFollow,formats:A.types,
+    reelsVsPostsReachRatio:r(A.reelsVsPosts),storyReachPctOfFollowers:r(A.storyReachPct),
+    reachTrendVsPrior30d:A.trend?r(A.trend.change):undefined,longestGapDays90d:A.maxGapDays,
+    bestWeekdays:A.byDay?.map(x=>({day:x.k,reachVsAvg:r(x.lift),n:x.n})),bestTimes:A.byTime?.map(x=>({window:x.k,reachVsAvg:r(x.lift),n:x.n})),
+    captionLength:A.byLength?.map(x=>({bucket:x.k,reachVsAvg:r(x.lift),n:x.n})),hashtagCount:A.byTagCount?.map(x=>({bucket:x.k,reachVsAvg:r(x.lift),n:x.n})),
+    topHashtags:A.tags?.slice(0,5).map(x=>({tag:x.k,reachVsAvg:r(x.lift),n:x.n})),weakHashtags:A.tags?.slice(-3).map(x=>({tag:x.k,reachVsAvg:r(x.lift),n:x.n})),
+    avgHashtagsPerPost:r(A.avgTags),bestItem:A.best?{type:A.best.type,reachMultipleOfFormatAvg:r(A.best.multiple)}:undefined};
+}
+function md(s){
+  s=esc(s).replace(/^#{1,4} (.*)$/gm,'<h4>$1</h4>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*(?:[-*•]|\d+\.) (.*)$/gm,'<li>$1</li>');
+  s=s.replace(/(?:<li>.*<\/li>\n?)+/g,m=>'<ul>'+m.replace(/\n/g,'')+'</ul>');
+  return s.replace(/\n{2,}/g,'<br><br>').replace(/\n/g,'<br>').replace(/<\/(h4|ul)><br>/g,'</$1>');
+}
+function renderAI(){
+  const el=$('#aibody');
+  if(!has()){el.innerHTML=emptyCard('Upload your export to get suggestions.');return}
+  const A=analyze(),tips=makeTips(A),sm=aiSummary(A);
+  const prio={5:'High impact',4:'High impact',3:'Worth doing',2:'Quick win',1:'Quick win'};
+  el.innerHTML=`<div class="card"><h2>Your growth plan</h2><p class="muted" style="margin-top:0">Ranked by likely impact. Each tip shows the numbers from your account behind it.</p>
+    ${tips.map(t=>`<div class="tip"><i>${t.i}</i><div><b>${esc(t.title)}</b> <span class="tag">${prio[t.p]}</span><div>${t.body}</div>${t.ev?`<div class="muted ev">📊 ${esc(t.ev)}</div>`:''}</div></div>`).join('')}</div>
+  <div class="card"><h2>Ask Claude for a deeper plan</h2>
+    <p class="muted" style="margin-top:0">Optional. Sends the <b>summary numbers below</b> (no usernames, no captions, no profile links) to Anthropic's API using <b>your own API key</b>, and returns a personalised strategy and 2-week content plan.</p>
+    <div class="row"><input id="akey" type="password" placeholder="Anthropic API key (sk-ant-…)" style="flex:1;min-width:220px" value="${esc(sessionStorage.getItem('rl_akey')||'')}"><button class="p" id="aigo">Ask Claude</button></div>
+    <p class="muted" style="margin:0 0 10px">The key is kept only for this browser tab and is never saved to disk.</p>
+    <details><summary class="muted">Exactly what will be sent</summary><pre>${esc(JSON.stringify(sm,null,1))}</pre></details>
+    <div id="aiout" class="ai"></div></div>`;
+  $('#aigo').onclick=async()=>{
+    const key=$('#akey').value.trim(),out=$('#aiout');
+    if(!key){out.innerHTML='<p style="color:var(--a)">Paste your API key first.</p>';return}
+    sessionStorage.setItem('rl_akey',key);out.innerHTML='<p class="muted">Thinking…</p>';$('#aigo').disabled=true;
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:2000,messages:[{role:'user',content:`You are an Instagram growth strategist. Below are aggregate stats for one creator account. "reachVsAvg" values are multiples of that format's own average reach (1.0 = typical). Use ONLY these numbers; say so when the data is too thin to conclude something.\n\nGive me:\n1. A 3-sentence diagnosis of what's working and what's holding reach back.\n2. The 5 highest-impact actions, most important first, each with the number that justifies it.\n3. A concrete 2-week posting schedule (formats, days, time windows).\n4. Two experiments to run, with what result would count as a win.\n\nKeep it specific and practical.\n\nDATA:\n${JSON.stringify(sm)}`}]})});
+      const j=await r.json();if(j.error)throw new Error(j.error.message);
+      out.innerHTML=`<h3 style="margin-top:20px">Claude's plan</h3><div class="aitext">${md(j.content.filter(c=>c.type==='text').map(c=>c.text).join('\n'))}</div>`;
+    }catch(e){out.innerHTML=`<p style="color:var(--a)">${esc(e.message)}</p>`}
+    $('#aigo').disabled=false;
+  };
+}
 
 /* ---------- boot ---------- */
-function renderAll(){renderOverview();renderFollow();renderReach();renderContent();if($('#reach').classList.contains('on'))drawReach()}
-show('overview');renderAll();
+function renderAll(){renderSummary();renderFollow();if(cur==='reach')renderReach();if(cur==='ai')renderAI()}
+show('upload');renderAll();
 </script>
+
 </body>
 </html>
