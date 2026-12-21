@@ -239,8 +239,8 @@ function ingest(path,json,B){
       B.files.push({path,base,kind:'insights:'+type,n:(json[ik]||[]).length});return true;
     }
   }
-  if(base.startsWith('followers')&&(p.includes('follow'))){const u=usersFrom(json);B.followers.push(...u);B.files.push({path,base,kind:'followers',n:u.length,u});return true}
-  if(base==='following.json'){const u=usersFrom(json);B.following.push(...u);B.files.push({path,base,kind:'following',n:u.length,u});return true}
+  if(base.startsWith('followers')&&p.includes('follow')&&(!p.includes('/')||p.includes('followers_and_following'))){const u=usersFrom(json);B.followers.push(...u);B.files.push({path,base,kind:'followers',n:u.length,u});return true}
+  if(base==='following.json'&&(!p.includes('/')||p.includes('followers_and_following'))){const u=usersFrom(json);B.following.push(...u);B.files.push({path,base,kind:'following',n:u.length,u});return true}
   if(base.includes('recently_unfollowed')){const u=usersFrom(json);B.unfollowed.push(...u);B.files.push({path,base,kind:'unfollowed',n:u.length});return true}
   if(base.includes('pending_follow')){const u=usersFrom(json);B.pending.push(...u);B.files.push({path,base,kind:'pending',n:u.length});return true}
   if(p.includes('recently_deleted'))return false;
@@ -316,7 +316,7 @@ async function loadFiles(files){
     const fs=B.files.filter(f=>f.kind===k);if(!fs.length)continue;
     if(fs.some(f=>!/_([2-9]|\d\d+)\.json$/.test(f.base)))DB.parts[k]={};
     DB.parts[k]=DB.parts[k]||{};
-    for(const f of fs)DB.parts[k][f.base]=f.u;
+    for(const f of fs)DB.parts[k][f.path]=f.u;
     DB[k]=dedupeUsers(Object.values(DB.parts[k]).flat());
   }
   for(const k of ['unfollowed','pending'])if(B[k].length)DB[k]=dedupeUsers(B[k]);
@@ -465,6 +465,8 @@ function runCheck(){
     else msgs.push(`ℹ️ ${label}: export has ${fmt(exp)} but your profile shows ${fmt(prof)}. The export is probably older than today (about ${fmt(-d)} changes since).`)};
   chk('Followers',nf,f);chk('Following',ng,g);
   let html=msgs.map(m=>`<div style="margin:4px 0">${m}</div>`).join('');
+  const recent=isFinite(oldest)&&oldest*1000>Date.now()-400*864e5;
+  if(msgs.some(m=>m.startsWith('⚠️'))&&recent)html+=`<div class="card note" style="margin:12px 0"><b>Your export only covers followers since ${new Date(oldest*1000).toLocaleDateString()}.</b><br>That's about one year back, so the date range was probably "Last year". Request a new export and set <b>Date range → All time</b> (and Format → JSON), then drop it here again.</div>`;
   if(msgs.some(m=>m.startsWith('⚠️')))html+=`<p style="margin:10px 0 4px"><b>Most likely causes:</b></p><ol style="margin:0;padding-left:20px"><li><b>Not every file was dropped.</b> Big exports come as several zips or several <code>followers_N.json</code> files. Drop all of them (you can drop again — parts are merged).</li><li><b>Date range wasn't "All time".</b> Oldest follower in this export: ${isFinite(oldest)?new Date(oldest*1000).toLocaleDateString():'unknown'}. If that's later than when you started your account, request a new export with All time.</li><li><b>Old export.</b> Request a fresh one — followers lists are a snapshot from when you asked.</li></ol>`;
   html+=`<p style="margin:10px 0 0">Read: ${esc(files)||'no followers/following files'}</p>`;
   out.innerHTML=html;
