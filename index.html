@@ -95,6 +95,9 @@ button.p.big{font-size:18px;padding:15px 44px;border-radius:999px}
 .pbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--grad);transition:width .5s ease;box-shadow:0 0 14px rgba(255,77,141,.5)}
 button.p.big-ish{padding:12px 30px;font-size:16px;border-radius:999px}
 button.p:disabled{opacity:.6;cursor:progress;transform:none}
+.lr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.lr:last-child{border:0}
+.lr a{flex:1;border-bottom:0}
+button.s.sm{font-size:12px;padding:5px 10px;margin-right:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -149,6 +152,7 @@ button.p:disabled{opacity:.6;cursor:progress;transform:none}
     <div class="card">
       <div class="row" id="fbtabs"></div>
       <div class="row"><input id="fsearch" placeholder="Search usernames…" style="flex:1;min-width:180px"><button class="s" id="fcsv">Export CSV</button></div>
+      <p id="fbhint" class="muted" style="margin:0 0 10px"></p>
       <div class="list" id="fblist"></div>
       <p class="muted" style="margin-bottom:0">Tip: unfollowing in bulk or very quickly can trigger Instagram action blocks. Do it by hand, a few at a time.</p>
     </div>
@@ -427,9 +431,10 @@ function renderSummary(){
 let fbMode='nfb';
 function sets(){
   const F=new Map((DB.followers||[]).map(x=>[x.u.toLowerCase(),x])),G=new Map((DB.following||[]).map(x=>[x.u.toLowerCase(),x]));
-  return{nfb:[...G].filter(([k])=>!F.has(k)).map(([,v])=>v),fans:[...F].filter(([k])=>!G.has(k)).map(([,v])=>v),mutual:[...G].filter(([k])=>F.has(k)).map(([,v])=>v),unf:DB.unfollowed||[],pending:DB.pending||[],F,G};
+  const ign=store.get('ignored',{}),raw=[...G].filter(([k])=>!F.has(k));
+  return{nfb:raw.filter(([k])=>!ign[k]).map(([,v])=>v),hid:raw.filter(([k])=>ign[k]).map(([,v])=>v),fans:[...F].filter(([k])=>!G.has(k)).map(([,v])=>v),mutual:[...G].filter(([k])=>F.has(k)).map(([,v])=>v),unf:DB.unfollowed||[],pending:DB.pending||[],F,G};
 }
-const modes={nfb:"Don't follow you back",fans:"You don't follow back",mutual:'Mutuals',unf:'You recently unfollowed',pending:'Pending requests'};
+const modes={nfb:"Don't follow you back",fans:"You don't follow back",mutual:'Mutuals',hid:'Unavailable accounts',unf:'You recently unfollowed',pending:'Pending requests'};
 const link=u=>`https://instagram.com/${encodeURIComponent(u)}`;
 function renderFollow(){
   if(typeof runCheck==='function')runCheck();
@@ -438,11 +443,12 @@ function renderFollow(){
   $('#fbmain').style.display=ok?'':'none';
   if(!ok)return;
   const s=sets();
-  $('#fbstats').innerHTML=[['Followers',s.F.size],['Following',s.G.size],["Don't follow you back",s.nfb.length],['Mutuals',s.mutual.length],['Follow-back rate',pct(s.G.size?s.mutual.length/s.G.size:0,0)]].map(([l,v])=>`<div class="stat"><b>${typeof v==='number'?fmt(v):v}</b><span>${l}</span></div>`).join('');
+  $('#fbstats').innerHTML=[['Followers',s.F.size],['Following',s.G.size],["Don't follow you back",s.nfb.length],['Mutuals',s.mutual.length],['Follow-back rate',pct(s.G.size-s.hid.length>0?s.mutual.length/(s.G.size-s.hid.length):0,0)]].map(([l,v])=>`<div class="stat"><b>${typeof v==='number'?fmt(v):v}</b><span>${l}</span></div>`).join('');
   $('#fbtabs').innerHTML=Object.entries(modes).map(([k,l])=>`<button class="${k===fbMode?'p':'s'}" data-m="${k}">${l} (${s[k].length})</button>`).join('');
+  $('#fbhint').innerHTML=fbMode==='nfb'?'Some of these may be <b>deactivated, deleted, or have blocked you</b> — Instagram\'s export can\'t tell. Open a profile; if it says the page isn\'t available, press <b>Unavailable</b> to move it out of this list.':fbMode==='hid'?'Accounts you marked unavailable. They don\'t count in your stats. Press Restore to put one back.':'';
   const q=$('#fsearch').value.toLowerCase();
   const rows=s[fbMode].filter(x=>x.u.toLowerCase().includes(q));
-  $('#fblist').innerHTML=rows.length?rows.slice(0,500).map(x=>`<a href="${link(x.u)}" target="_blank" rel="noopener"><i class="av" style="background:hsl(${hue(x.u)} 65% 45%)">${esc(x.u[0].toUpperCase())}</i><span>@${esc(x.u)}</span><small>${x.t?new Date(x.t*1000).toLocaleDateString():''}</small></a>`).join('')+(rows.length>500?`<div style="padding:12px" class="muted">Showing 500 of ${rows.length}. Search to narrow down, or export the CSV.</div>`:''):'<div style="padding:16px" class="muted">Nobody here.</div>';
+  $('#fblist').innerHTML=rows.length?rows.slice(0,500).map(x=>`<div class="lr"><a href="${link(x.u)}" target="_blank" rel="noopener"><i class="av" style="background:hsl(${hue(x.u)} 65% 45%)">${esc(x.u[0].toUpperCase())}</i><span>@${esc(x.u)}</span><small>${x.t?new Date(x.t*1000).toLocaleDateString():''}</small></a>${fbMode==='nfb'?`<button class="s sm" data-hide="${esc(x.u)}" title="Page says unavailable / account disabled">Unavailable</button>`:fbMode==='hid'?`<button class="s sm" data-unhide="${esc(x.u)}">Restore</button>`:''}</div>`).join('')+(rows.length>500?`<div style="padding:12px" class="muted">Showing 500 of ${rows.length}. Search to narrow down, or export the CSV.</div>`:''):'<div style="padding:16px" class="muted">Nobody here.</div>';
   const snaps=store.get('snaps',[]);
   if(snaps.length>=2){
     const a=snaps[snaps.length-2],b=snaps[snaps.length-1],A=new Set(a.f),B=new Set(b.f);
@@ -453,6 +459,13 @@ function renderFollow(){
 }
 $('#fbtabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){fbMode=b.dataset.m;renderFollow()}};
 $('#fsearch').oninput=renderFollow;
+$('#fblist').onclick=e=>{
+  const h=e.target.closest('[data-hide]'),u=e.target.closest('[data-unhide]');
+  if(!h&&!u)return;
+  const ign=store.get('ignored',{});
+  if(h)ign[h.dataset.hide.toLowerCase()]=1;else delete ign[u.dataset.unhide.toLowerCase()];
+  store.set('ignored',ign);renderFollow();
+};
 function runCheck(){
   const f=+$('#chkF').value,g=+$('#chkG').value,out=$('#chkOut');store.set('chk',{f:$('#chkF').value,g:$('#chkG').value});
   if(!DB.followers){out.textContent='';return}
@@ -551,7 +564,7 @@ const BUCKETS=[['early morning (12–6am)',0,6],['morning (6am–12pm)',6,12],['
 function analyze(){
   const A={types:{}},s=DB.followers&&DB.following?sets():null;
   A.followers=DB.followers?.length??null;A.following=DB.following?.length??null;
-  if(s){A.notFollowingBack=s.nfb.length;A.followBackRate=s.G.size?s.mutual.length/s.G.size:0;A.fansYouDontFollow=s.fans.length}
+  if(s){A.notFollowingBack=s.nfb.length;A.followBackRate=s.G.size-s.hid.length>0?s.mutual.length/(s.G.size-s.hid.length):0;A.fansYouDontFollow=s.fans.length}
   for(const [t] of TYPES){
     const st=typeStats(t);
     A.types[t]={perWeek:+perWeek(t).toFixed(2),count:actOf(t).length};
