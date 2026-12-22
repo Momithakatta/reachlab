@@ -98,9 +98,30 @@ button.p:disabled{opacity:.6;cursor:progress;transform:none}
 .lr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.lr:last-child{border:0}
 .lr a{flex:1;border-bottom:0}
 button.s.sm{font-size:12px;padding:5px 10px;margin-right:12px;white-space:nowrap}
+.rev-card{width:min(480px,92vw);background:#14141d;border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#rev{position:fixed;inset:0;z-index:40;background:rgba(5,5,10,.72);backdrop-filter:blur(6px);display:grid;place-items:center}
+#rev[hidden]{display:none}
+.rev-top{display:flex;justify-content:space-between;align-items:center}
+.rev-user{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:22px;font-weight:700;margin-bottom:12px;word-break:break-all}
+.av.big{width:84px;height:84px;font-size:34px}
+.p-link{display:inline-block;background:var(--grad);color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-weight:600}
+button.big-btn{padding:12px 18px;font-size:15px}
+kbd{font:inherit;font-size:11px;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px;margin-left:6px;color:var(--mute)}
 </style>
 </head>
 <body>
+<div id="rev" hidden><div class="rev-card">
+  <div class="rev-top"><span id="revcount" class="muted"></span><button class="s sm" id="revclose" style="margin:0">Close (Esc)</button></div>
+  <div class="pbar" style="margin:10px 0 24px"><i id="revbar" style="width:0"></i></div>
+  <div id="revuser" class="rev-user"></div>
+  <a id="revopen" class="p-link" target="_blank" rel="noopener">Open profile ↗ (O)</a>
+  <p class="muted" style="margin:14px 0 22px">Does the profile open normally, or say “Profile isn't available”?</p>
+  <div class="row" style="justify-content:center;gap:12px">
+    <button class="s big-btn" id="revbad">Unavailable <kbd>U</kbd></button>
+    <button class="s big-btn" id="revok">Still active <kbd>A</kbd></button>
+    <button class="s big-btn" id="revskip">Skip <kbd>S</kbd></button>
+  </div>
+</div></div>
 <div id="hero"><div class="hero-in">
   <div class="logo big">✦</div>
   <h2 class="hero-title">ReachLab</h2>
@@ -153,6 +174,7 @@ button.s.sm{font-size:12px;padding:5px 10px;margin-right:12px;white-space:nowrap
       <div class="row" id="fbtabs"></div>
       <div class="row"><input id="fsearch" placeholder="Search usernames…" style="flex:1;min-width:180px"><button class="s" id="fcsv">Export CSV</button></div>
       <p id="fbhint" class="muted" style="margin:0 0 10px"></p>
+      <div class="row" id="fbreview" style="display:none"><button class="p" id="revstart">Review one by one</button><span id="revinfo" class="muted"></span></div>
       <div class="list" id="fblist"></div>
       <p class="muted" style="margin-bottom:0">Tip: unfollowing in bulk or very quickly can trigger Instagram action blocks. Do it by hand, a few at a time.</p>
     </div>
@@ -446,6 +468,10 @@ function renderFollow(){
   $('#fbstats').innerHTML=[['Followers',s.F.size],['Following',s.G.size],["Don't follow you back",s.nfb.length],['Mutuals',s.mutual.length],['Follow-back rate',pct(s.G.size-s.hid.length>0?s.mutual.length/(s.G.size-s.hid.length):0,0)]].map(([l,v])=>`<div class="stat"><b>${typeof v==='number'?fmt(v):v}</b><span>${l}</span></div>`).join('');
   $('#fbtabs').innerHTML=Object.entries(modes).map(([k,l])=>`<button class="${k===fbMode?'p':'s'}" data-m="${k}">${l} (${s[k].length})</button>`).join('');
   $('#fbhint').innerHTML=fbMode==='nfb'?'Some of these may be <b>deactivated, deleted, or have blocked you</b> — Instagram\'s export can\'t tell. Open a profile; if it says the page isn\'t available, press <b>Unavailable</b> to move it out of this list.':fbMode==='hid'?'Accounts you marked unavailable. They don\'t count in your stats. Press Restore to put one back.':'';
+  const q0=store.get('checked',{}),left=s.nfb.filter(x=>!q0[x.u.toLowerCase()]).length;
+  $('#fbreview').style.display=fbMode==='nfb'&&s.nfb.length?'':'none';
+  $('#revinfo').textContent=left?`${left} left to check · shortcuts: U unavailable · A still active · S skip`:'All reviewed ✓';
+  $('#revstart').disabled=!left;
   const q=$('#fsearch').value.toLowerCase();
   const rows=s[fbMode].filter(x=>x.u.toLowerCase().includes(q));
   $('#fblist').innerHTML=rows.length?rows.slice(0,500).map(x=>`<div class="lr"><a href="${link(x.u)}" target="_blank" rel="noopener"><i class="av" style="background:hsl(${hue(x.u)} 65% 45%)">${esc(x.u[0].toUpperCase())}</i><span>@${esc(x.u)}</span><small>${x.t?new Date(x.t*1000).toLocaleDateString():''}</small></a>${fbMode==='nfb'?`<button class="s sm" data-hide="${esc(x.u)}" title="Page says unavailable / account disabled">Unavailable</button>`:fbMode==='hid'?`<button class="s sm" data-unhide="${esc(x.u)}">Restore</button>`:''}</div>`).join('')+(rows.length>500?`<div style="padding:12px" class="muted">Showing 500 of ${rows.length}. Search to narrow down, or export the CSV.</div>`:''):'<div style="padding:16px" class="muted">Nobody here.</div>';
@@ -459,6 +485,38 @@ function renderFollow(){
 }
 $('#fbtabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){fbMode=b.dataset.m;renderFollow()}};
 $('#fsearch').oninput=renderFollow;
+let REV={q:[],i:0};
+function openReview(){
+  const chk=store.get('checked',{});
+  REV={q:sets().nfb.filter(x=>!chk[x.u.toLowerCase()]).map(x=>x.u),i:0};
+  if(!REV.q.length)return;
+  $('#rev').hidden=false;drawReview();
+}
+function drawReview(){
+  if(REV.i>=REV.q.length){closeReview();return}
+  const u=REV.q[REV.i];
+  $('#revcount').textContent=`${REV.i+1} of ${REV.q.length}`;
+  $('#revbar').style.width=(REV.i/REV.q.length*100)+'%';
+  $('#revuser').innerHTML=`<i class="av big" style="background:hsl(${hue(u)} 65% 45%)">${esc(u[0].toUpperCase())}</i><div>@${esc(u)}</div>`;
+  $('#revopen').href=link(u);
+}
+function closeReview(){$('#rev').hidden=true;renderFollow();if(cur==='ai')renderAI()}
+function reviewAct(kind){
+  if(REV.i>=REV.q.length)return;
+  const u=REV.q[REV.i].toLowerCase();
+  if(kind==='bad'){const g=store.get('ignored',{});g[u]=1;store.set('ignored',g)}
+  if(kind==='ok'){const c=store.get('checked',{});c[u]=1;store.set('checked',c)}
+  REV.i++;drawReview();
+}
+$('#revstart').onclick=openReview;
+$('#revclose').onclick=closeReview;
+$('#revbad').onclick=()=>reviewAct('bad');$('#revok').onclick=()=>reviewAct('ok');$('#revskip').onclick=()=>reviewAct('skip');
+document.addEventListener('keydown',e=>{
+  if($('#rev').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='u')reviewAct('bad');else if(k==='a')reviewAct('ok');else if(k==='s'||k===' '){e.preventDefault();reviewAct('skip')}
+  else if(k==='o')window.open($('#revopen').href,'_blank','noopener');else if(k==='escape')closeReview();
+});
 $('#fblist').onclick=e=>{
   const h=e.target.closest('[data-hide]'),u=e.target.closest('[data-unhide]');
   if(!h&&!u)return;
