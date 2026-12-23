@@ -108,6 +108,13 @@ button.s.sm{font-size:12px;padding:5px 10px;margin-right:12px;white-space:nowrap
 button.big-btn{padding:12px 18px;font-size:15px}
 kbd{font:inherit;font-size:11px;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px;margin-left:6px;color:var(--mute)}
 .keyhelp{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button.goal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--text);padding:14px;border-radius:14px;cursor:pointer;font:inherit;transition:.15s}
+button.goal:hover{background:rgba(255,255,255,.07)}
+button.goal.on{border-color:transparent;background:linear-gradient(135deg,rgba(255,77,141,.2),rgba(139,92,246,.2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.goal .gi{font-size:22px}.goal .gt{font-size:12.5px;color:var(--mute)}
+ol.steps2{margin:0;padding-left:20px;display:grid;gap:8px}
+.tag.tick{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
 </style>
 </head>
 <body>
@@ -150,14 +157,11 @@ kbd{font:inherit;font-size:11px;background:rgba(255,255,255,.1);border-radius:5p
     <div class="row" style="margin-top:14px"><button class="s" id="pickfolder">Choose a folder…</button><button class="s" id="demo">Try demo data</button><button class="s" id="wipe">Erase saved data</button><span id="loadmsg" class="muted"></span></div>
   </div>
   <div id="summary"></div>
-  <details class="card" id="howto">
-    <summary><b>How do I get my export?</b></summary>
-    <ol class="muted" style="margin:12px 0 0;padding-left:20px">
-      <li>Instagram → <b>Settings → Accounts Center → Your information and permissions → Export your information</b>.</li>
-      <li>Create export → <b>Export to device</b> → <b>Customize information</b>. Tick <b>Followers and following</b>, <b>Posts</b>, <b>Reels</b>, <b>Stories</b> (under Your activity) and <b>Past Instagram insights</b> (reach, saves, shares — Creator/Business accounts).</li>
-      <li>Date range: <b>All time</b>. Format: <b>JSON</b> (not HTML). Start the export; Instagram emails you when it's ready (minutes to a day).</li>
-      <li>Download the zip and drop it above. If you get several zips, drop them together.</li>
-    </ol>
+  <details class="card" id="howto" open>
+    <summary><b>Get your Instagram export</b> <span class="muted">— pick what you need so you don't wait a day</span></summary>
+    <p class="muted" style="margin:14px 0 10px">What do you want to see?</p>
+    <div class="goals" id="goals"></div>
+    <div id="goalbody"></div>
   </details>
 </section>
 
@@ -748,6 +752,39 @@ function renderAI(){
     $('#aigo').disabled=false;
   };
 }
+
+
+/* ---------- export guide ---------- */
+const GOALS={
+  fast:{icon:'⚡',name:'Just my followers',time:'Usually minutes to a few hours',ticks:['Followers and following'],gives:'Followers analysis tab: who doesn\'t follow you back, mutuals, changes over time.',note:'Smallest and fastest export. No photos or videos are included.'},
+  reach:{icon:'📈',name:'Followers + reach (recommended)',time:'Usually a few hours, often much faster than a full export',ticks:['Followers and following','Past Instagram insights'],gives:'Everything: followers analysis, reach for posts / reels / stories, and the AI growth plan.',note:'Reach numbers need a Creator or Business account. Skipping Posts, Reels and Stories keeps your photos and videos out of the export, which is what makes exports slow.'},
+  full:{icon:'🧰',name:'Everything',time:'Can take a day or more',ticks:['Followers and following','Past Instagram insights','Posts, Reels and Stories (under Your Instagram activity)'],gives:'Same tabs as above, plus exact posting counts from your full history.',note:'Slow because it includes all your photos and videos. You rarely need it for ReachLab.'}
+};
+let goal=store.get('goal','reach');
+function renderGoals(){
+  $('#goals').innerHTML=Object.entries(GOALS).map(([k,g])=>`<button class="goal ${k===goal?'on':''}" data-goal="${k}"><span class="gi">${g.icon}</span><b>${g.name}</b><span class="gt">⏱ ${g.time}</span></button>`).join('');
+  const g=GOALS[goal];
+  $('#goalbody').innerHTML=`<div class="card" style="margin:14px 0 0;background:rgba(255,255,255,.02)">
+    <p style="margin:0 0 6px"><b>You'll get:</b> <span class="muted">${g.gives}</span></p>
+    <p class="muted" style="margin:0 0 12px">${g.note}</p>
+    <ol class="steps2">
+      <li>In Instagram go to <b>Settings and activity → Accounts Center → Your information and permissions → Export your information</b> (on instagram.com: <b>More → Settings → Accounts Center</b>).</li>
+      <li>Tap <b>Create export</b>, choose your profile, then <b>Export to device</b>.</li>
+      <li>Tap <b>Customize information</b> and tick <u>only</u> these:<div style="margin:6px 0">${g.ticks.map(t=>`<span class="tag tick">✓ ${t}</span>`).join(' ')}</div></li>
+      <li>Set <b>Date range → All time</b>. (If you leave it on “Last year” you'll only get a year of followers.)</li>
+      <li>Set <b>Format → JSON</b> (not HTML), and <b>Media quality → Lower</b> if you see that option.</li>
+      <li>Press <b>Start export</b>. Instagram emails you when it's ready, and you can also check <b>Accounts Center → Export your information</b>. Download the .zip (the link expires after a few days).</li>
+      <li>Drop the .zip in the box above and press <b>Start analysing</b>.</li>
+    </ol>
+    <div class="muted" style="margin-top:12px;display:grid;gap:6px">
+      <div>💡 <b>Why it can take a day:</b> every extra category adds waiting. Instagram doesn't promise a time, so the estimates above are typical, not guaranteed.</div>
+      <div>🔄 <b>Updating later?</b> Only request <b>Followers and following</b>, drop it here, and your reach data is kept.</div>
+      <div>🆘 <b>Still waiting after a day?</b> Cancel it and request the smaller “Just my followers” export instead.</div>
+    </div></div>`;
+}
+$('#goals').onclick=e=>{const b=e.target.closest('[data-goal]');if(b){goal=b.dataset.goal;store.set('goal',goal);renderGoals()}};
+renderGoals();
+$('#howto').open=!has();
 
 /* ---------- boot ---------- */
 function renderAll(){renderSummary();renderFollow();if(cur==='reach')renderReach();if(cur==='ai')renderAI()}
